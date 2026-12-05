@@ -88,6 +88,20 @@
 
 ### 프로젝트 상태
 
+**2026-12-05 공개판 확인** · GitHub `main`의 확인 시점 커밋 [`a527fc5`](https://github.com/heechan9/fabguard-ai/commit/a527fc5b54dca99955efa19e99c74995ab024c14).
+
+| 구분 | 확인한 상태 |
+|---|---|
+| **공개 데모** | [홈](https://fabguard-ai.vercel.app/)에서 생산 기록의 점검 순서와 근거를 살펴보고, [장비 CSV](https://fabguard-ai.vercel.app/equipment/)에서는 고정 기준으로 검토할 항목을 추립니다. 최종 판단은 사람이 하며, 웹 화면은 실제 설비 제어나 자동 불량 판정을 하지 않습니다. |
+| **선택형 학습** | 로봇 신호가 감지되고 PLC·MES를 거쳐 기록되는 과정을 같은 작업·시도 단위로 대조하는 합성 예제가 [#257](https://github.com/heechan9/fabguard-ai/pull/257)로 `main`에 병합됐습니다. 운영 홈의 HTML에서 학습 버튼과 연결 스크립트 경로를 확인했습니다. 실제 장비 동작 완료나 안전을 입증하는 기능은 아닙니다. |
+| **배포 확인** | 홈·SMT 공유 미리보기 메타데이터는 [#258](https://github.com/heechan9/fabguard-ai/pull/258)로 병합됐습니다. 해당 커밋의 [Vercel 상태](https://vercel.com/heechan9/fabguard-ai/BR85yAsKksj8x6PAYnKJPXETApKy)는 성공이며, 운영 홈·SMT 두 페이지의 응답과 공유 제목을 확인했습니다. 브라우저 상호작용·실장비·현장 성능을 이 확인으로 검증한 것은 아닙니다. |
+| **판단 근거 기록** | [선택형 오프라인 도구(sidecar)](docs/research/MANUFACTURING_AGENTIC_DECISION_BASIS.md)는 엔지니어 판단에 당시 참고한 관측 기록과 이유를 연결합니다. 기록의 연결을 검사하는 보조 도구이며, 근거가 사실인지 인증하거나 보류를 승인으로 바꾸지 않습니다. |
+| **오프라인 계측 연구** | [계측 검토 체크리스트](https://github.com/heechan9/fabguard-ai/blob/a527fc5b54dca99955efa19e99c74995ab024c14/docs/measurement-evidence-validation.md)가 [#260](https://github.com/heechan9/fabguard-ai/pull/260)으로 `main`에 병합됐습니다. 단위·측정점 상태·스윕 방향·소자 식별·기록 시각을 확인하는 **문서**입니다. 운영 코드·계측 원자료·새 불량 예측 성능을 공개한 변경은 아닙니다. |
+| **불량 포착 근거** | 공개 SECOM 후기 392건에서 40건을 먼저 보았을 때 불량 **24건 중 5건 포착, 19건 미포착**입니다. [정본 결과](results/v1/RESULTS_SUMMARY.md)와 [평가셋 노출 기록](docs/TEST_EXPOSURE.md)을 함께 보세요. 자동 판정, 독립 공장 검증, 수율 개선의 증거는 아닙니다. |
+
+<details>
+<summary><strong>이전 기능·CI 확인 기록 (2026-11-19)</strong></summary>
+
 **2026-11-19 확인한 고정 소스 스냅샷 [`ff56e8d`](https://github.com/heechan9/fabguard-ai/commit/ff56e8d3623e661ca8b7373c55924267c18c506a) 기준:** [#236](https://github.com/heechan9/fabguard-ai/pull/236)·[#239](https://github.com/heechan9/fabguard-ai/pull/239)의 폰트 CI 보완과 [#237](https://github.com/heechan9/fabguard-ai/pull/237)의 SMT 구조 보기가 병합됐습니다. 이 상태 요약은 해당 SHA의 기록이며 이후 main 변경이나 최신 배포 상태를 자동으로 나타내지 않습니다. 아래에서 이 스냅샷의 구현, 웹 UI 연결, 오프라인 Python 기능과 운영 검증을 구분합니다. 기록·화면 기능 확장은 모델 성능이나 현장 효과 개선을 뜻하지 않습니다.
 
 - **소개와 탐색:** `/`는 프로젝트 소개, `/#overview`는 저장 결과 운영 개요입니다. [#209](https://github.com/heechan9/fabguard-ai/pull/209)·[#210](https://github.com/heechan9/fabguard-ai/pull/210)에 따라 소개·운영 개요·3D·우선점검·반도체 분석·검증과 한계를 상단에서 이동하고, 전문 설명은 펼쳐 봅니다. 모든 스크립트 화면은 저장 선택이 없으면 다크이며 실버 선택을 유지합니다. 무스크립트 연구 화면의 테마는 해당 화면에만 적용됩니다.
@@ -99,6 +113,7 @@
 - **Bosch 식각 후향 연구 ([#219](https://github.com/heechan9/fabguard-ai/pull/219), 2026-11-19 확인):** 커밋 `9b607b9` 기준 [GitHub Actions 5개 워크플로](https://github.com/heechan9/fabguard-ai/pull/219/checks)가 성공했고 [CodeRabbit의 수정 요청은 0건](https://github.com/heechan9/fabguard-ai/pull/219#issuecomment-6921647258)입니다. 2026-11-19 확인 당시 연구 요약은 Draft였으며, 이 기록은 운영 배포나 실제 운영 화면 검증의 근거가 아닙니다. 식각 깊이 예측은 34개 웨이퍼·4개 LOT의 저장 결과를 집계한 후향 실험입니다. 89점 계측은 공정 다음 해에 이뤄졌으며, 새 LOT 독립 평가나 당시 계측 전 예측 성능을 입증하지 않습니다.
 - **과거 확인 이력:** 아래 연구 PR 상태는 날짜를 붙인 과거 스냅샷입니다. 기존 #211의 2026-11-10 Draft 확인 기록은 이번 #236 병합과 별개이며, 원본 Draft 전체가 병합됐다는 뜻이 아닙니다.
 
+</details>
 
 | 구분 | 현재 상태 |
 |---|---|
@@ -112,7 +127,8 @@
 
 > **중요한 경계:** 태양광 데이터 연계는 데이터 수집·품질·감사 파이프라인의 호환성 데모입니다. SECOM 반도체 모델의 외부 성능 검증으로 사용하지 않습니다.
 
-### 연구 Draft 확인 이력 (2026-10-30 스냅샷)
+<details>
+<summary><strong>이전 연구 초안 확인 기록 (2026-10-30)</strong></summary>
 
 2026-10-30 확인 당시 다음 원본 PR은 **open Draft**였습니다. 이 목록은 현재 PR 상태의 자동 조회가 아닙니다. 최신 병합 여부는 각 PR에서 확인하세요. 아래에 명시한 선별 통합은 원본 Draft 전체의 채택과 구분합니다.
 
@@ -127,6 +143,8 @@
 | [#142 SCATIM 사출성형](https://github.com/heechan9/fabguard-ai/pull/142) | 별도 공개 데이터의 중량·치수 품질 회귀 시험 | 불량 여부 이진 분류가 아니므로 SECOM/KAMP의 외부 불량 포착 성능으로 읽지 않음 |
 
 세 PR은 재현 가능한 연구 기록이며 현재 배포 기능이나 현장 성능을 뜻하지 않습니다. 병합 여부와 관계없이 데이터·라벨·시간 경계가 다른 결과를 하나의 성능 수치로 합산하지 않습니다.
+
+</details>
 
 > ### 🔍 엄밀함을 확인하고 싶다면
 > - [실험계약](docs/validation/EXPERIMENT_CONTRACT.md) — 분할·전처리·평가 전에 고정한 불변조건
