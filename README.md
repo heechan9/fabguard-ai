@@ -95,6 +95,7 @@
 | **공개 데모** | [홈](https://fabguard-ai.vercel.app/)에서 생산 기록의 점검 순서와 근거를 살펴보고, [장비 CSV](https://fabguard-ai.vercel.app/equipment/)에서는 고정 기준으로 검토할 항목을 추립니다. 최종 판단은 사람이 하며, 웹 화면은 실제 설비 제어나 자동 불량 판정을 하지 않습니다. |
 | **선택형 학습** | 로봇 신호가 감지되고 PLC·MES를 거쳐 기록되는 과정을 같은 작업·시도 단위로 대조하는 합성 예제가 [#257](https://github.com/heechan9/fabguard-ai/pull/257)로 `main`에 병합됐습니다. 운영 홈의 HTML에서 학습 버튼과 연결 스크립트 경로를 확인했습니다. 실제 장비 동작 완료나 안전을 입증하는 기능은 아닙니다. |
 | **배포 확인** | 홈·SMT 공유 미리보기 메타데이터는 [#258](https://github.com/heechan9/fabguard-ai/pull/258)로 병합됐습니다. 해당 커밋의 [Vercel 상태](https://vercel.com/heechan9/fabguard-ai/BR85yAsKksj8x6PAYnKJPXETApKy)는 성공이며, 운영 홈·SMT 두 페이지의 응답과 공유 제목을 확인했습니다. 브라우저 상호작용·실장비·현장 성능을 이 확인으로 검증한 것은 아닙니다. |
+| **판단 근거 기록** | [선택형 오프라인 도구(sidecar)](docs/research/MANUFACTURING_AGENTIC_DECISION_BASIS.md)는 엔지니어 판단에 당시 참고한 관측 기록과 이유를 연결합니다. 기록의 연결을 검사하는 보조 도구이며, 근거가 사실인지 인증하거나 보류를 승인으로 바꾸지 않습니다. |
 | **오프라인 계측 연구** | 단위·측정점 상태·스윕 방향·소자 식별·기록 시각의 [검토 체크리스트 #260](https://github.com/heechan9/fabguard-ai/pull/260)은 공개 검토용 초안입니다. `main`에 병합하거나 운영에 반영하지 않았으며, 계측 원자료나 새 불량 예측 성능을 공개하는 변경이 아닙니다. |
 | **불량 포착 근거** | 공개 SECOM 후기 392건에서 40건을 먼저 보았을 때 불량 **24건 중 5건 포착, 19건 미포착**입니다. [정본 결과](results/v1/RESULTS_SUMMARY.md)와 [평가셋 노출 기록](docs/TEST_EXPOSURE.md)을 함께 보세요. 자동 판정, 독립 공장 검증, 수율 개선의 증거는 아닙니다. |
 
