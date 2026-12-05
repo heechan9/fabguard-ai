@@ -21,7 +21,7 @@ jobs:
       # Keep runner/configuration on the trusted event commit. Never check out
       # PR-controlled files in this job: it holds the Claude OAuth credential.
       - name: Check out trusted repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: ${{ github.sha }}
@@ -56,7 +56,7 @@ jobs:
           fi
 
       - name: Review PR with Claude
-        uses: anthropics/claude-code-action@acfe7992852970efb4fee683d63d628e3e52df67 # v1
+        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1
         with:
           # Repository admin: install the Claude GitHub App and add this secret
           # under Settings > Secrets and variables > Actions.
