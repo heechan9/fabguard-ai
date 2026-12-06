@@ -1,6 +1,6 @@
 """Reproduce exploratory LAM 9600 fixed-budget checks; does not train FabGuard."""
 import argparse
-from hashlib import file_digest, sha256
+from hashlib import sha256
 import json
 from math import ceil
 from pathlib import Path
@@ -20,8 +20,11 @@ OPTICAL = ("OES_DATA.mat", "OESDATA", "s", "int",
 def load_wafers(directory, spec):
     name, var, prefix, ext, digest = spec
     path = directory / name
+    hasher = sha256()
     with path.open("rb") as source:
-        actual = file_digest(source, sha256).hexdigest()
+        for chunk in iter(lambda: source.read(1 << 20), b""):
+            hasher.update(chunk)
+    actual = hasher.hexdigest()
     if actual != digest:
         raise ValueError(f"Original file checksum mismatch: {name}")
     raw = loadmat(path, squeeze_me=True, struct_as_record=False)[var]
