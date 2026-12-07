@@ -72,6 +72,24 @@ $('board-select').addEventListener('change',e=>{clearPartSelection();selected=e.
 $('export').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(sim.snapshot(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='fabguard-smt-synthetic-run.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 $('export-review').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(manufacturingEvents(sim.snapshot()),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='fabguard-smt-manufacturing-events.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 let prevOptions='',prevHistory='',prevEvidence='',prevLotMission='';
+
+// Render explanatory diagrams from the live model, never from independent timers.
+function updateMotionMaps(agv,transfer,sort){
+ if(!$('agv-map'))return;
+ const at=(id,x,y)=>$(id).setAttribute('transform','translate('+x.toFixed(2)+' '+y.toFixed(2)+')');
+ $('agv-map').dataset.phase=agv.phase;
+ at('agv-dot',62+(agv.x+8)*18.5,42+(agv.z-4)*49/3);
+ $('r02-map').dataset.carrying=String(transfer.carrying);
+ const p=transfer.position;
+ at('r02-dot',p?210+p.x*139:76,p?84-(p.y-1.11)*72:84);
+ const route=sort.route||'waiting';
+ $('r01-map').dataset.route=route;
+ for(const path of $('r01-map').querySelectorAll('[data-sort]'))path.dataset.active=String(path.dataset.sort===route);
+ const travel=sort.position?Math.min(1,Math.abs(sort.position.z)/2.8):0;
+ const target={ok:58,ng:23,review:94}[route]??58;
+ at('r01-dot',62+289*travel,58+(target-58)*Math.max(0,(travel-.51)/.49));
+}
+
 function updateUI(){
  const lots=lotMissionSummary(sim.boards),lotKey=JSON.stringify([lots,lotId(sim.boards.findIndex(b=>b.id===selected))]);
  if(lotKey!==prevLotMission){const states={ng:'가상 NG',hold:'HOLD 포함 · 근거 필요',review:'검토 필요',complete:'4장 완료',running:'진행 중'};const focused=document.activeElement?.dataset?.lotIndex;
@@ -101,7 +119,7 @@ function updateUI(){
  const transferring=activeTransferBoard(sim.boards);$('transfer-robot-active').textContent=transferring?'지금 이송하는 기판 · '+transferring.id+' · '+transferPose(transferring).phase:'지금 이송하는 기판 · 없음 · '+transferRobotPose(sim.boards,sim.time).phase;
  $('transfer-robot-phase').textContent='선택한 기판 · '+b.id+' · '+transferPose(b).phase;
  const moving=sim.boards.find(board=>board.stage===9);$('robot-active').textContent=moving?'지금 이송하는 기판 · '+moving.id:'지금 이송하는 기판 · 없음';
- const pose=robotPose(b);$('robot-phase').textContent='선택한 기판 · '+ROBOT_NAME+' · '+b.id+' · '+pose.phase+(pose.route?' → '+DESTINATIONS[pose.route].label:'');
+ const pose=robotPose(b);updateMotionMaps(agv,transferRobotPose(sim.boards,sim.time),pose);$('robot-phase').textContent='선택한 기판 · '+ROBOT_NAME+' · '+b.id+' · '+pose.phase+(pose.route?' → '+DESTINATIONS[pose.route].label:'');
  const historyKey=b.id+':'+b.history.length;if(prevHistory!==historyKey){$('history').replaceChildren(...b.history.slice().reverse().map(h=>{const li=document.createElement('li'),t=document.createElement('time'),s=document.createElement('span');t.textContent=timeText(h.time);s.textContent=h.stage<STATION_TERMS.length?`${STATION_TERMS[h.stage].plain} (${STATIONS[h.stage].name})${plainCopy(h.text.slice(STATIONS[h.stage].name.length))}`:h.text;li.append(t,s);return li;}));prevHistory=historyKey;}
  const done=sim.boards.length===12&&sim.boards.every(b=>b.done);$('play').textContent=done?'실험 완료':sim.running?'일시정지':'계속 실행';$('play').disabled=done||sim.emergencyStopped;$('export-review').disabled=!done;$('run-status').textContent=sim.emergencyStopped?'합성 E-stop · 정지 잠금':done?'기판 12개 완료':sim.running?'시뮬레이션 실행 중':'일시정지';$('run-dot').style.background=sim.running?'#1d9b7a':'#94a5ac';$('clock').textContent=timeText(sim.time);
  $('completed').textContent=sim.boards.filter(b=>b.done).length;$('ng-count').textContent=sim.boards.filter(b=>b.aoi==='NG').length;$('review-count').textContent=sim.boards.filter(b=>holdReasons(b).length>0).length;
