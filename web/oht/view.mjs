@@ -40,9 +40,10 @@ export function mountOht(scene,{label}={}){
  return{root,vehicle,carrier,hoist,belts,ports,update,theme,dispose(){root.traverse(o=>{o.geometry?.dispose();if(o.material){o.material.map?.dispose();o.material.dispose();}});scene.remove(root);}};
 }
 // Frame rail, transfer path and load ports, including mobile portrait.
-export function cameraPose(camera,aspect,focus='overview',pose=null){
+export function cameraPose(camera,aspect,focus='overview',pose=null,orbit=null){
  const following=focus==='follow'&&pose;
  const target=new THREE.Vector3(following?pose.carrierX:focus==='a'?PORT_A:focus==='b'?PORT_B:0,following?pose.carrierY+.55:2.6,0),span=following?2.9:focus==='overview'?9:4;
  const distance=Math.max(following?7:13,span/(Math.tan(camera.fov*Math.PI/360)*Math.min(1,aspect)));
- camera.position.copy(target).add(new THREE.Vector3(.35,.55,1).normalize().multiplyScalar(distance));camera.lookAt(target);camera.updateMatrixWorld();return target;
+ const offset=orbit?new THREE.Vector3(Math.sin(orbit.yaw)*Math.cos(orbit.pitch),Math.sin(orbit.pitch),Math.cos(orbit.yaw)*Math.cos(orbit.pitch)):new THREE.Vector3(.35,.55,1).normalize();
+ camera.position.copy(target).add(offset.multiplyScalar(distance));camera.lookAt(target);camera.updateMatrixWorld();return target;
 }

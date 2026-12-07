@@ -1,8 +1,10 @@
 import {OhtSimulation} from './model.mjs';
 const $=id=>document.getElementById(id),sim=new OhtSimulation();
-const english={cameraFollow:'Follow wafer carrier',zoomOut:'− Zoom out',zoomIn:'＋ Zoom in',zoomHome:'Reset size',zoomHint:'Pinch the picture with two fingers to zoom.',playHint:'Press Play. Watch it pick up at A and lower at B.',ackDetails:'Checking versus restarting',ackShort:'Recording a check does not clear the delay.',guideTitle:'Overhead transfer diagram',guideToggle:'Motion diagram',portA:'A · departure',portB:'B · arrival',expertSequence:'Expert details · transfer sequence',skip:'Skip to concept',smt:'Separate SMT / floor AGV',secom:'Real SECOM analysis',title:'Travel overhead. Lower to the load port.',lead:'Follow one wafer carrier (FOUP) as it travels overhead from A to B.',boundary:'Simulated transfer · No connection to real equipment',scene:'OHT-01 · Overhead transport concept',synthetic:'Synthetic geometry · Not physical dimensions',fallback:'3D is unavailable. The motion diagram follows the same simulation.',sceneLabel:'A ← Ceiling rail · Hoist · Synthetic FOUP → B',overview:'Overview',cameraA:'View load port A',cameraB:'View load port B',cameraNote:'View selection changes only the camera, never time or transport state.',controlTitle:'PLAY THE EXPLANATION',caseLabel:'Illustrative case',normal:'Basic transfer · A → B',delay:'Long stop at B · Delay check',caseNote:'Changing cases resets time to zero and pauses.',play:'Play',reset:'Reset · Pause',replay:'Replay from start',clock:'Illustrative time',carrier:'FOUP location',ack:'Record a human check',ackNote:'This only records a check in this page. It is not recovery, delay clearance or work approval. Delay remains until reset, case change or Replay. Replay starts a new illustrative run, not recovery.',howTitle:'One container, continuous transfer',how:'Approach → stop → lower and pick → raise → travel to B → stop → lower and place → raise empty → return empty. The single container belongs to A, the hoist or B, never multiple places.',delayTitle:'How to read the long stop',delayBody:'The delay case stops for 8 illustrative seconds after arrival at B, then indicates a delay. The container stays on the vehicle; it never restarts automatically. A human check is not recovery. This timing is not an equipment threshold.',limitsTitle:'What this scene does not do',limits:'Separate from the SMT PCB line and floor AGV. SECOM, UR3 and Fledge sensors do not drive motion. No SLAM, real motion control, physical clearance, collision or safety validation, logistics optimization or throughput prediction. No manufacturer designs, models or logos are reproduced.',sourcesTitle:'Public terminology references',sources:'Muratec describes the basic ceiling-track, lifting-hoist and load-port-access concept. Daifuku presents Cleanway overhead cleanroom transport. These sources do not validate this synthetic geometry, timing or performance.'};
+const english={turnLeft:'↶ Rotate left',turnRight:'↷ Rotate right',turnReset:'Reset angle',cameraFollow:'Follow wafer carrier',zoomOut:'− Zoom out',zoomIn:'＋ Zoom in',zoomHome:'Reset size',zoomHint:'Drag with one finger to orbit. Pinch or twist with two fingers.',playHint:'Press Play. Watch it pick up at A and lower at B.',ackDetails:'Checking versus restarting',ackShort:'Recording a check does not clear the delay.',guideTitle:'Overhead transfer diagram',guideToggle:'Motion diagram',portA:'A · departure',portB:'B · arrival',expertSequence:'Expert details · transfer sequence',skip:'Skip to concept',smt:'Separate SMT / floor AGV',secom:'Real SECOM analysis',title:'Travel overhead. Lower to the load port.',lead:'Follow one wafer carrier (FOUP) as it travels overhead from A to B.',boundary:'Simulated transfer · No connection to real equipment',scene:'OHT-01 · Overhead transport concept',synthetic:'Synthetic geometry · Not physical dimensions',fallback:'3D is unavailable. The motion diagram follows the same simulation.',sceneLabel:'A ← Ceiling rail · Hoist · Synthetic FOUP → B',overview:'Overview',cameraA:'View load port A',cameraB:'View load port B',cameraNote:'View selection changes only the camera, never time or transport state.',controlTitle:'PLAY THE EXPLANATION',caseLabel:'Illustrative case',normal:'Basic transfer · A → B',delay:'Long stop at B · Delay check',caseNote:'Changing cases resets time to zero and pauses.',play:'Play',reset:'Reset · Pause',replay:'Replay from start',clock:'Illustrative time',carrier:'FOUP location',ack:'Record a human check',ackNote:'This only records a check in this page. It is not recovery, delay clearance or work approval. Delay remains until reset, case change or Replay. Replay starts a new illustrative run, not recovery.',howTitle:'One container, continuous transfer',how:'Approach → stop → lower and pick → raise → travel to B → stop → lower and place → raise empty → return empty. The single container belongs to A, the hoist or B, never multiple places.',delayTitle:'How to read the long stop',delayBody:'The delay case stops for 8 illustrative seconds after arrival at B, then indicates a delay. The container stays on the vehicle; it never restarts automatically. A human check is not recovery. This timing is not an equipment threshold.',limitsTitle:'What this scene does not do',limits:'Separate from the SMT PCB line and floor AGV. SECOM, UR3 and Fledge sensors do not drive motion. No SLAM, real motion control, physical clearance, collision or safety validation, logistics optimization or throughput prediction. No manufacturer designs, models or logos are reproduced.',sourcesTitle:'Public terminology references',sources:'Muratec describes the basic ceiling-track, lifting-hoist and load-port-access concept. Daifuku presents Cleanway overhead cleanroom transport. These sources do not validate this synthetic geometry, timing or performance.'};
 const korean=new Map([...document.querySelectorAll('[data-copy]')].map(el=>[el,el.textContent]));
 let useGuide=false,webglFailed=false;
+const orbit={yaw:Math.atan2(.35,1),pitch:Math.atan2(.55,Math.hypot(.35,1))};
+const turnIds=['oht-turn-left','oht-turn-right','oht-turn-reset'];
 let en=new URLSearchParams(location.search).get('lang')==='en',focus='overview',renderer,scene,camera,view,frame,lastStatus='';
 const phases={approach:['A로 접근','Approach A'],'stop-a':['A 정차','Stop at A'],'lower-pick':['하강 · 집기 준비','Lower to pick'],pick:['A에서 집기','Pick at A'],'raise-loaded':['용기와 상승','Raise loaded'],'travel-loaded':['B로 이동','Travel to B'],'stop-b':['B 정차','Stop at B'],'lower-place':['하강 · 놓기 준비','Lower to place'],place:['B에 놓기','Place at B'],'raise-empty':['빈 호이스트 상승','Raise empty'],'return-empty':['빈 차량 복귀','Return empty'],complete:['완료 · B에 용기','Complete · container at B'],'long-stop':['B에서 긴 정차','Long stop at B'],delayed:['지연 · 사람 확인 필요','Delayed · human check needed']};
 function words(ko,eng){return en?eng:ko;}
@@ -38,6 +40,12 @@ function updateDiagram(p){
  $('oht-guide-beacon').setAttribute('fill',p.delayed?'#ff8560':'#8df2df');
  $('oht-drop-line').setAttribute('transform','translate('+(hx-480)+' 0)');
 }
+function applyGestureMode(){
+ const diagram=useGuide||!renderer||webglFailed;
+ for(const id of turnIds)$(id).disabled=diagram;
+ if(diagram)setText('oht-gesture-hint',words('도해는 두 손가락으로 크기를 바꿀 수 있어요. 회전은 3D 화면에서만 됩니다.','Pinch to zoom the diagram. Rotation is available in the 3D scene only.'));
+ else setText('oht-gesture-hint',words('한 손가락으로 돌리고, 두 손가락으로 확대하거나 비틀어 보세요.','Drag with one finger to orbit. Pinch or twist with two fingers.'));
+}
 function syncView(){
  const diagram=useGuide||!renderer||webglFailed;
  $('oht-guide').toggleAttribute('hidden',!diagram);
@@ -45,6 +53,7 @@ function syncView(){
  $('oht-guide-toggle').disabled=webglFailed;
  if(renderer)renderer.domElement.hidden=diagram;
  for(const b of document.querySelectorAll('[data-camera]'))b.disabled=diagram;
+ applyGestureMode();
  if(diagram)updateDiagram(sim.pose);
 }
 $('oht-guide-toggle').addEventListener('click',()=>{useGuide=!useGuide;syncView();if(!useGuide)resize();});
@@ -55,6 +64,8 @@ function language(){
  $('language').textContent=en?'한국어':'English';$('language').lang=en?'ko':'en';
  document.querySelector('nav').setAttribute('aria-label',words('주요 화면','Navigation'));
  document.querySelector('.camera-controls').setAttribute('aria-label',words('시점 선택','Camera views'));
+ document.querySelector('.oht-orbit').setAttribute('aria-label',words('3D 회전','3D rotation'));
+ applyGestureMode();
  document.querySelector('.oht-zoom').setAttribute('aria-label',words('화면 확대·축소','Zoom controls'));
  lastStatus='';if(renderer)renderer.domElement.setAttribute('aria-label',canvasLabel());render();
 }
@@ -86,6 +97,7 @@ $(zoomControls[2]).addEventListener('click',()=>changeZoom(1));
 const gesture=$('viewport');
 function fingerDistance(t){return Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);}
 function pinchMove(event){
+ if(renderer?.domElement.contains(event.target))return;
  if(event.touches.length!==2){pinch=null;return;}
  const distance=fingerDistance(event.touches);
  if(!Number.isFinite(distance)||distance<2)return;
@@ -98,7 +110,40 @@ gesture.addEventListener('touchmove',pinchMove,{passive:false});
 for(const name of ['touchend','touchcancel'])gesture.addEventListener(name,()=>{pinch=null;},{passive:true});
 changeZoom(1);
 
-for(const button of document.querySelectorAll('[data-camera]'))button.addEventListener('click',()=>{focus=button.dataset.camera;changeZoom(1);for(const b of document.querySelectorAll('[data-camera]'))b.setAttribute('aria-pressed',String(b===button));resize();});
+const initialOrbit={...orbit};
+function setOrbit(yaw,pitch){
+ orbit.yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));
+ orbit.pitch=Math.max(-.2,Math.min(1.38,pitch));
+ $('viewport').dataset.yaw=orbit.yaw.toFixed(3);
+ $('viewport').dataset.pitch=orbit.pitch.toFixed(3);
+ refreshCamera();
+}
+function resetOrbit(){setOrbit(initialOrbit.yaw,initialOrbit.pitch);}
+$(turnIds[0]).addEventListener('click',()=>setOrbit(orbit.yaw+.24,orbit.pitch));
+$(turnIds[1]).addEventListener('click',()=>setOrbit(orbit.yaw-.24,orbit.pitch));
+$(turnIds[2]).addEventListener('click',resetOrbit);
+function bindOrbit(canvas){
+ const pointers=new Map();
+ const pair=()=>{const [a,b]=[...pointers.values()];return a&&b?{distance:Math.hypot(b.x-a.x,b.y-a.y),angle:Math.atan2(b.y-a.y,b.x-a.x)}:null;};
+ canvas.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});canvas.setPointerCapture(e.pointerId);
+ });
+ canvas.addEventListener('pointermove',e=>{
+  const old=pointers.get(e.pointerId);if(!old)return;
+  const before=pair();
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pointers.size===1){setOrbit(orbit.yaw-(e.clientX-old.x)*.009,orbit.pitch+(e.clientY-old.y)*.006);return;}
+  if(pointers.size!==2||!before)return;
+  const after=pair();if(before.distance<8||after.distance<8)return;
+  const delta=after.angle-before.angle;
+  changeZoom(zoom*after.distance/before.distance);
+  setOrbit(orbit.yaw-Math.atan2(Math.sin(delta),Math.cos(delta)),orbit.pitch);
+ });
+ for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>pointers.delete(e.pointerId));
+}
+
+for(const button of document.querySelectorAll('[data-camera]'))button.addEventListener('click',()=>{focus=button.dataset.camera;changeZoom(1);resetOrbit();for(const b of document.querySelectorAll('[data-camera]'))b.setAttribute('aria-pressed',String(b===button));resize();});
 // Text controls and time must not depend on successful or prompt WebGL imports.
 let last;
 function tick(now){const dt=last===undefined?0:Math.min(.1,Math.max(0,(now-last)/1000));last=now;sim.advance(dt);render();if(renderer&&!renderer.domElement.hidden){try{renderer.render(scene,camera);}catch{fallback();}}frame=requestAnimationFrame(tick);}
@@ -108,11 +153,11 @@ window.addEventListener('pageshow',event=>{if(event.persisted){last=undefined;fr
 try{
  const [THREE,{mountOht,cameraPose}]=await Promise.all([import('../smt/vendor/three.module.js'),import('./view.mjs')]);
  scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(42,1,.1,150);changeZoom(zoom);
- renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.domElement.setAttribute('aria-label',canvasLabel());renderer.domElement.setAttribute('role','img');$('viewport').prepend(renderer.domElement);
+ renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.domElement.setAttribute('aria-label',canvasLabel());renderer.domElement.setAttribute('role','img');$('viewport').prepend(renderer.domElement);bindOrbit(renderer.domElement);
  scene.add(new THREE.HemisphereLight(0xffffff,0x425869,2));const light=new THREE.DirectionalLight(0xffffff,2.2);light.position.set(2,9,6);scene.add(light);
  view=mountOht(scene,{label(parent,text,x,y,z){const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;const ctx=canvas.getContext('2d');ctx.fillStyle='#142431';ctx.fillRect(0,0,256,64);ctx.font='bold 32px system-ui';ctx.fillStyle='#edf3f8';ctx.textAlign='center';ctx.fillText(text,128,44);const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(canvas),depthTest:false}));sprite.position.set(x,y,z);sprite.scale.set(1.6,.4,1);parent.add(sprite);}});
  const theme=()=>{const dark=document.documentElement.dataset.theme==='dark';scene.background=new THREE.Color(dark?0x14283c:0xaab6c5);view.theme(dark);};theme();new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
- refreshCamera=()=>cameraPose(camera,camera.aspect,focus,sim.pose);
+ refreshCamera=()=>cameraPose(camera,camera.aspect,focus,sim.pose,orbit);
  resize=()=>{const el=$('viewport');camera.aspect=el.clientWidth/Math.max(1,el.clientHeight);camera.updateProjectionMatrix();renderer.setSize(el.clientWidth,el.clientHeight);refreshCamera();};new ResizeObserver(resize).observe($('viewport'));syncView();resize();
  renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();fallback();});
 }catch{fallback();}
