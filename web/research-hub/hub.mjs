@@ -1,0 +1,9 @@
+import {entries,runExamples,recordedEtch} from './model.mjs';
+const $=id=>document.getElementById(id);
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
+function card(title,kind,detail,state,path){const a=el('article');if(state)a.dataset.state=state;a.append(el('span',kind,'kind'),el('h3',title),el('p',detail));if(path){const link=el('a','상세 연구실 →');link.href=path;a.append(link);}return a;}
+let version=0;
+function clear(){version++;$('outputs').replaceChildren();$('status').textContent='조건 변경 — 미실행';$('outputs').removeAttribute('aria-busy');}
+async function run(){const id=++version,mode=$('example').value;$('outputs').replaceChildren();$('outputs').setAttribute('aria-busy','true');$('status').textContent='독립 모듈 계산 중';try{const results=await runExamples(mode);if(id!==version)return;const states={descriptive:'기술통계 / 합성 결과',withheld:'근거 보류 / 일부 결과만',unavailable:'실행 결과 미확인'};for(const [i,r] of results.entries())$('outputs').append(card(entries[i].name,states[r.state],r.detail,r.state,entries[i].path));$('status').textContent='독립 예제 표시 완료 — 전체 판정 없음';}catch{if(id===version)$('status').textContent='실행 결과 미확인';}finally{if(id===version)$('outputs').removeAttribute('aria-busy');}}
+async function recorded(){const d=await recordedEtch();$('recorded').replaceChildren();if(!d){$('recorded').append(el('p','공개 집계 모듈 미확인 — 숫자 표시 보류'));return;}for(const [key,title] of [['sensor','A · 장비 센서와 OES'],['early','B · 전체 기록과 초기 20회']]){const x=d[key];$('recorded').append(card(title,'공개 오프라인 집계',x.n+'장 · 검사 '+x.k+'장 · 의도적 이상 '+x.positive+'장; '+x.baseline+' → '+x.candidate+'건 포착; 현장 개선 미검증',null,'/lam9600/index.html'));}}
+$('example').addEventListener('change',clear);$('run').addEventListener('click',run);recorded();
