@@ -19,6 +19,14 @@
 | 현장 적용 가능성 검토 | [실행 가능한 제조 검토 슬라이스](MANUFACTURING_REVIEW_SLICE.md) → [엔지니어 검토 흐름](SEMICONDUCTOR_REVIEW_WORKFLOW.md) → [최소 파일럿 초안](MINIMUM_PILOT.md) → [실패 대응 초안](FAILURE_GOVERNANCE.md) |
 | 작업 범위·기여 확인 | [요구사항](project/PRD.md) → [로드맵](project/ROADMAP.md) → [작업 참여 안내](../CONTRIBUTING.md) → [기여 기록](governance/CONTRIBUTIONS.md) → [AI 사용 기록](governance/AI_USAGE.md) |
 
+## 계측·산업 AI 연구 근거
+
+- [계측 근거 검토 계약](measurement-evidence-validation.md): 단위·점별 상태·스윕·소자 식별·판단 시점의 가용성 및 보류 분모.
+- [TFT 합성 곡선 재현](research/synthetic-tft-gap/README.md): 선형/PCHIP 비교와 복원 보류를 계산하는 공개 Python 예제.
+- [산업 AI 검증 대응표](INDUSTRIAL_AI_VALIDATION_MAP.md): 출처·기준선·실패 사례와 기존 검증 계약의 연결. 외부 논문 성능의 재현 결과가 아님.
+- [제조 판단근거 기록](research/MANUFACTURING_AGENTIC_DECISION_BASIS.md): 선택형 오프라인 sidecar와 기록 품질 집계. 근거의 진위·판단 정확성·현장 승인과 구분.
+- [두 원천 매핑 진단](SEMANTIC_MAPPING_PROTOTYPE.md): 합성 선언의 일치 여부를 검사하며 모든 결과의 운영 상태는 WITHHELD. 실제 AAS 적합성·장비 연결을 검증하지 않음.
+
 ## 문서의 상태를 읽는 법
 
 - [독립 구현 재계산·자료 정정 기록](INDEPENDENT_EVIDENCE_AUDIT.md): 저장된 예측의 산술 일치 검사와 원본 해시에 연결된 의미 정정 절차. 외부 전문가 검토나 새 모델 추론 결과는 아니다.
