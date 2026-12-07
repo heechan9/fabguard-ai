@@ -15,7 +15,7 @@ function htmlFiles(directory=root,prefix=''){
 }
 test('all-page audit inventories every HTML document and every retained root view',()=>{
  assert.equal(documents.length,12);
- assert.deepEqual(standalonePages,['collaborate/index.html','tft/index.html','afm/index.html']);
+ assert.deepEqual(standalonePages,['collaborate/index.html','tft/index.html','afm/index.html','nand/index.html']);
  assert.deepEqual([...documents.map(d=>d.file),...standalonePages].sort(),htmlFiles());
  assert.deepEqual(hashViews.map(d=>d.name),['summary','global','risks','limitations','detail']);
  assert.deepEqual(documents.filter(d=>d.english).map(d=>d.name).sort(),['oht','overview','review']);
