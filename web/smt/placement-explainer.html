@@ -1,0 +1,65 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>팹가드 · 부품이 기판에 올라가는 순간</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e9eeed;color:#172b32;font:16px/1.55 system-ui,sans-serif}main{max-width:1140px;margin:auto;padding:clamp(12px,4vw,42px)}.plate{background:#f8faf8;border:1px solid #ccd7d3;border-radius:22px;overflow:hidden;box-shadow:0 14px 48px #263c3514}header{padding:clamp(14px,3.5vw,34px) clamp(14px,4vw,42px) .5em}.tag{font:700 .8rem ui-monospace,monospace;letter-spacing:.12em;color:#196456}h1{font-size:clamp(1.82rem,5vw,3.6rem);line-height:1.15;letter-spacing:-.06em;margin:.35em 0 .26em}p{margin:.4em 0}.lede{color:#425957}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.34fr);gap:0;align-items:center}.picture{padding:0 clamp(3px,2vw,12px)}svg{width:100%;height:auto;display:block}aside{border-left:1px solid #cad8d3;margin:10px 0;padding:0 19px 0 18px}.counter{font:700 clamp(2.45rem,5.8vw,4.6rem)/1 ui-monospace,monospace;color:#146e5b;letter-spacing:-.1em;margin:.12em 0}.counter span{font-size:.46em;letter-spacing:0;color:#435b58}#stage{font-size:1.08rem;font-weight:800}#detail{color:#425957;min-height:3.1em}.controls{display:flex;flex-wrap:wrap;gap:8px}.controls button{border:1px solid #9ab4a9;border-radius:8px;background:white;font:700 .93rem system-ui;padding:0 12px;min-height:44px;color:#183632;cursor:pointer}.controls button:first-child{color:white;background:#164a3e;border-color:#164a3e}.controls button:disabled{opacity:.57}.controls button:focus-visible,summary:focus-visible{outline:3px solid #a75113;outline-offset:3px}.legend{display:flex;gap:9px 20px;flex-wrap:wrap;color:#334f4a;font-weight:700;border-top:1px solid #dbe4e0;padding:14px clamp(14px,4vw,42px)}.legend b{color:#126952;margin-right:.3em}footer{font-size:.92rem;color:#425957;padding:12px clamp(14px,4vw,42px) 20px;background:#eff4f0}summary{cursor:pointer}@media(max-width:760px){.layout{grid-template-columns:1fr}aside{margin:0 14px 14px;border:0;padding:12px 0 0;border-top:1px solid #d7e4de;display:grid;grid-template-columns:98px 1fr;gap:0 10px;align-items:start}.controls{grid-column:1/-1}.counter{font-size:2.6rem}#detail{min-height:0}.legend{font-size:.9rem}}
+</style>
+<main><nav aria-label="SMT 실험실"><a href="./index.html#assembly-experience" style="color:#164a3e;font-weight:750;display:inline-block;padding:.5em 0">전체 조립 라인으로 돌아가기</a></nav><section class="plate">
+<header><div class="tag">FABGUARD / SMT EXPLAINER · 01</div><h1>부품은 어떻게 기판에 올라갈까?</h1><p class="lede">작은 흡착 노즐이 부품을 집고, 옮겨서, 빈자리에 내려놓습니다.</p></header>
+<div class="layout">
+<div class="picture"><svg viewBox="0 0 820 440" role="img" aria-labelledby="st sd"><title id="st">전자기판 부품 실장 장치</title><desc id="sd">부품 공급대 왼쪽, 움직이는 모터와 흡착 노즐 중앙, 전자기판 오른쪽.</desc>
+<defs>
+<pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#d0ddd7" stroke-width="1"/></pattern>
+<linearGradient id="steel" x2="0" y2="1"><stop stop-color="#f5faf8"/><stop offset=".36" stop-color="#afc4c0"/><stop offset="1" stop-color="#7a9894"/></linearGradient>
+<linearGradient id="head" x2="1" y2="0"><stop stop-color="#172d36"/><stop offset=".5" stop-color="#537179"/><stop offset="1" stop-color="#263f48"/></linearGradient>
+<linearGradient id="pcb" x2="1" y2="1"><stop stop-color="#288369"/><stop offset="1" stop-color="#103e39"/></linearGradient>
+</defs>
+<path d="M110 348 520 247 775 321 367 422Z" fill="url(#grid)"/>
+<path d="m112 335 427-88 225 79-428 88z" fill="#b4c9c1" opacity=".45"/>
+<path d="m118 314 442-85 190 74-443 92v19l443-91v-20l-190-74-442 85z" fill="#85a19b" stroke="#55736a" stroke-width="1.5"/>
+<path d="m118 314 442-85 190 74-443 92z" fill="url(#steel)" stroke="#55736a" stroke-width="1.5"/>
+<path d="m118 314 189 81v19l-189-80z" fill="#a3b9b3" stroke="#55736a" stroke-width="1.5"/>
+<path d="m167 317 414-79 11 6-414 81zm36 17 415-81 9 4-412 83z" fill="#718d89"/>
+<path d="m191 271 104-21 96 35-104 23v30l104-22v-31l-96-35-104 21z" fill="#47676a" stroke="#23454a" stroke-width="1.5"/>
+<path d="m191 271 104-21 96 35-104 23z" fill="#95b0ac" stroke="#23454a" stroke-width="1.5"/>
+<path d="m191 271 96 37v30l-96-38z" fill="#617f80" stroke="#23454a" stroke-width="1.5"/>
+<g id="supply"></g>
+<path d="m405 298 183-36 104 39-184 41z" fill="#173a39" stroke="#44625f"/>
+<path d="m405 291 183-36 104 40-184 40z" fill="url(#pcb)" stroke="#103e39" stroke-width="2"/>
+<path d="m405 291 103 44 184-40v6l-184 41-103-44z" fill="#133e35"/>
+<path d="m433 294 49-10 24 9 39-8 28 10 47-10m-170 18 40-8 33 11 41-8 27 9 46-10m-162 17 31-7 26 8 52-10" fill="none" stroke="#73bb9f" stroke-width="1.4" opacity=".85"/>
+<g fill="#b4d6bb" stroke="#315e52"><circle cx="425" cy="291" r="3"/><circle cx="587" cy="261" r="3"/><circle cx="673" cy="294" r="3"/><circle cx="509" cy="327" r="3"/></g>
+<g id="pads"></g>
+<g stroke="#436761" stroke-width="1.4">
+<path d="m155 309 20 8 19-5v-169l-19-8-20 5z" fill="#b0c6c0"/><path d="m175 317 19-5v-169l-19 4z" fill="#6c8984"/>
+<path d="m644 229 20 8 19-5v-166l-19-8-20 5z" fill="#b0c6c0"/><path d="m664 237 19-5v-166l-19 4z" fill="#6c8984"/>
+<path d="m151 126 501-92 38 17-501 93z" fill="url(#steel)"/><path d="m189 144 501-93v29l-501 94z" fill="#71918e"/>
+<path d="m151 126 38 18v30l-38-17z" fill="#9ab5b0"/>
+<path d="m190 151 498-93v6l-498 94zm0 12 498-93v5l-498 95z" fill="#cedbd7"/>
+</g>
+<g id="ticks"></g>
+<g id="carriage">
+<path d="M-20-8 14-15 37-3 2 5z" fill="#789297" stroke="#28464d"/>
+<path d="M-20-8 2 5v43l-22-13z" fill="#48646c" stroke="#28464d"/>
+<path d="M2 5 37-3v42L2 48z" fill="url(#head)" stroke="#28464d"/>
+<path d="M11 14 30 9v15l-19 5z" fill="#a2bcbc" stroke="#253e43"/>
+<path d="M13 18 28 14M13 22 28 18" stroke="#456765" stroke-width="1.6"/>
+<circle id="lamp" cx="23" cy="32" r="3.6" fill="#d0dfdb"/>
+<path d="m7 42 23-6v19l-23 5z" fill="#4d6c73" stroke="#344f56"/>
+<g id="shaft"><path d="M14 51h10v28H14z" fill="url(#steel)" stroke="#506b6d"/><ellipse cx="19" cy="79" rx="5" ry="2" fill="#3b565a"/><path d="M16 78h6v12h-6z" fill="#24484c"/><ellipse cx="19" cy="90" rx="3" ry="1.5" fill="#193a3e"/></g>
+</g>
+<g id="traveler"></g>
+<g fill="#335750" font-family="system-ui,sans-serif" font-size="16" font-weight="750">
+<path d="M123 257h44l47 26M714 279h-25l-33 11" fill="none" stroke="#628c80" stroke-width="1.25"/>
+<text x="48" y="262">부품 공급대</text><text x="719" y="283">기판</text>
+<text x="426" y="56" font-size="14">이동 레일</text>
+</g>
+</svg></div>
+<aside aria-label="실장 동작과 결과">
+<div><div style="font-size:.88rem;font-weight:700">붙인 부품</div><div class="counter"><output id="count">0</output><span> / 2</span></div></div>
+<div aria-live="polite"><p id="stage">실장 대기</p><p id="detail">왼쪽 공급대에서만 부품을 가져와요.</p></div>
+<div class="controls"><button type="button" id="play">동작 보기</button><button type="button" id="step">한 단계</button><button type="button" id="reset">초기화</button></div>
+</aside></div>
+<noscript><p style="padding:0 18px">장치의 움직임을 보려면 JavaScript가 필요해요. 기본 순서는 부품 집기, 이동, 내려놓기입니다.</p></noscript><div class="legend"><span><b>01</b> 부품 집기</span><span><b>02</b> 기판 쪽으로 이동</span><span><b>03</b> 빈자리에 내려놓기</span></div>
+<footer><strong>가상 장비로 설명하는 장면입니다.</strong> 실제 장비 제어·측정·불량 판정이 아닙니다. <details><summary>실장기에서 무슨 일이 일어나나요?</summary><p>공급대가 내놓은 부품을 노즐이 진공으로 붙잡습니다. 레일을 따라 목표 위치로 이동하고, 내려놓은 부품은 후속 가열 단계에서 기판에 접합됩니다. 이 장면은 그중 부품을 놓는 과정만 재현합니다.</p></details></footer>
+</section></main>
+<script src="./placement-explainer.js"></script></html>
