@@ -1,6 +1,6 @@
 import {OhtSimulation} from './model.mjs';
 const $=id=>document.getElementById(id),sim=new OhtSimulation();
-const english={turnLeft:'↶ Rotate left',turnRight:'↷ Rotate right',turnReset:'Reset angle',cameraFollow:'Follow wafer carrier',zoomOut:'− Zoom out',zoomIn:'＋ Zoom in',zoomHome:'Reset size',zoomHint:'Drag with one finger to orbit. Pinch or twist with two fingers.',playHint:'Press Play. Watch it pick up at A and lower at B.',ackDetails:'Checking versus restarting',ackShort:'Recording a check does not clear the delay.',guideTitle:'Overhead transfer diagram',guideToggle:'Motion diagram',portA:'A · departure',portB:'B · arrival',expertSequence:'Expert details · transfer sequence',skip:'Skip to concept',smt:'Separate SMT / floor AGV',secom:'Real SECOM analysis',title:'Travel overhead. Lower to the load port.',lead:'Follow one wafer carrier (FOUP) as it travels overhead from A to B.',boundary:'Simulated transfer · No connection to real equipment',scene:'OHT-01 · Overhead transport concept',synthetic:'Synthetic geometry · Not physical dimensions',fallback:'3D is unavailable. The motion diagram follows the same simulation.',sceneLabel:'A ← Ceiling rail · Hoist · Synthetic FOUP → B',overview:'Overview',cameraA:'View load port A',cameraB:'View load port B',cameraNote:'View selection changes only the camera, never time or transport state.',controlTitle:'PLAY THE EXPLANATION',caseLabel:'Illustrative case',normal:'Basic transfer · A → B',delay:'Long stop at B · Delay check',caseNote:'Changing cases resets time to zero and pauses.',play:'Play',reset:'Reset · Pause',replay:'Replay from start',clock:'Illustrative time',carrier:'FOUP location',ack:'Record a human check',ackNote:'This only records a check in this page. It is not recovery, delay clearance or work approval. Delay remains until reset, case change or Replay. Replay starts a new illustrative run, not recovery.',howTitle:'One container, continuous transfer',how:'Approach → stop → lower and pick → raise → travel to B → stop → lower and place → raise empty → return empty. The single container belongs to A, the hoist or B, never multiple places.',delayTitle:'How to read the long stop',delayBody:'The delay case stops for 8 illustrative seconds after arrival at B, then indicates a delay. The container stays on the vehicle; it never restarts automatically. A human check is not recovery. This timing is not an equipment threshold.',limitsTitle:'What this scene does not do',limits:'Separate from the SMT PCB line and floor AGV. SECOM, UR3 and Fledge sensors do not drive motion. No SLAM, real motion control, physical clearance, collision or safety validation, logistics optimization or throughput prediction. No manufacturer designs, models or logos are reproduced.',sourcesTitle:'Public terminology references',sources:'Muratec describes the basic ceiling-track, lifting-hoist and load-port-access concept. Daifuku presents Cleanway overhead cleanroom transport. These sources do not validate this synthetic geometry, timing or performance.'};
+const english={turnLeft:'↶ Rotate left',turnRight:'↷ Rotate right',turnReset:'Reset angle',cameraFollow:'Follow wafer carrier',zoomOut:'− Zoom out',zoomIn:'＋ Zoom in',zoomHome:'Reset size',zoomHint:'Drag with one finger to orbit. Pinch or twist with two fingers.',playHint:'Press Play. Watch it pick up at A and lower at B.',ackDetails:'Checking versus restarting',ackShort:'Recording a check does not clear the delay.',guideTitle:'Overhead transfer diagram',guideToggle:'Motion diagram',portA:'A · departure',portB:'B · arrival',expertSequence:'Expert details · transfer sequence',skip:'Skip to concept',smt:'Separate SMT / floor AGV',secom:'Real SECOM analysis',title:'Travel overhead. Lower to the load port.',lead:'Follow one wafer carrier (FOUP) as it travels overhead from A to B.',boundary:'Simulated transfer · No connection to real equipment',scene:'OHT-01 · Overhead transport concept',synthetic:'Synthetic geometry · Not physical dimensions',fallback:'3D is unavailable. The motion diagram follows the same simulation.',sceneLabel:'A ← Ceiling rail · Hoist · Synthetic FOUP → B',overview:'Overview',cameraA:'View load port A',cameraB:'View load port B',cameraNote:'Tap the carrier in 3D to follow it. Only the camera changes.',controlTitle:'PLAY THE EXPLANATION',caseLabel:'Illustrative case',normal:'Basic transfer · A → B',delay:'Long stop at B · Delay check',caseNote:'Changing cases resets time to zero and pauses.',play:'Play',reset:'Reset · Pause',replay:'Replay from start',clock:'Illustrative time',carrier:'FOUP location',ack:'Record a human check',ackNote:'This only records a check in this page. It is not recovery, delay clearance or work approval. Delay remains until reset, case change or Replay. Replay starts a new illustrative run, not recovery.',howTitle:'One container, continuous transfer',how:'Approach → stop → lower and pick → raise → travel to B → stop → lower and place → raise empty → return empty. The single container belongs to A, the hoist or B, never multiple places.',delayTitle:'How to read the long stop',delayBody:'The delay case stops for 8 illustrative seconds after arrival at B, then indicates a delay. The container stays on the vehicle; it never restarts automatically. A human check is not recovery. This timing is not an equipment threshold.',limitsTitle:'What this scene does not do',limits:'Separate from the SMT PCB line and floor AGV. SECOM, UR3 and Fledge sensors do not drive motion. No SLAM, real motion control, physical clearance, collision or safety validation, logistics optimization or throughput prediction. No manufacturer designs, models or logos are reproduced.',sourcesTitle:'Public terminology references',sources:'Muratec describes the basic ceiling-track, lifting-hoist and load-port-access concept. Daifuku presents Cleanway overhead cleanroom transport. These sources do not validate this synthetic geometry, timing or performance.'};
 const korean=new Map([...document.querySelectorAll('[data-copy]')].map(el=>[el,el.textContent]));
 let useGuide=false,webglFailed=false;
 const orbit={yaw:Math.atan2(.35,1),pitch:Math.atan2(.55,Math.hypot(.35,1))};
@@ -122,25 +122,28 @@ function resetOrbit(){setOrbit(initialOrbit.yaw,initialOrbit.pitch);}
 $(turnIds[0]).addEventListener('click',()=>setOrbit(orbit.yaw+.24,orbit.pitch));
 $(turnIds[1]).addEventListener('click',()=>setOrbit(orbit.yaw-.24,orbit.pitch));
 $(turnIds[2]).addEventListener('click',resetOrbit);
-function bindOrbit(canvas){
- const pointers=new Map();
+function bindOrbit(canvas,onTap){
+ const pointers=new Map();let tap=null;
  const pair=()=>{const [a,b]=[...pointers.values()];return a&&b?{distance:Math.hypot(b.x-a.x,b.y-a.y),angle:Math.atan2(b.y-a.y,b.x-a.x)}:null;};
  canvas.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'&&e.button!==0)return;
+  if(pointers.size===0)tap={id:e.pointerId,x:e.clientX,y:e.clientY};else tap=null;
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});canvas.setPointerCapture(e.pointerId);
  });
  canvas.addEventListener('pointermove',e=>{
   const old=pointers.get(e.pointerId);if(!old)return;
+  if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>7)tap=null;
   const before=pair();
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(pointers.size===1){setOrbit(orbit.yaw-(e.clientX-old.x)*.009,orbit.pitch+(e.clientY-old.y)*.006);return;}
+  if(pointers.size===1){if(tap)return;setOrbit(orbit.yaw-(e.clientX-old.x)*.009,orbit.pitch+(e.clientY-old.y)*.006);return;}
   if(pointers.size!==2||!before)return;
   const after=pair();if(before.distance<8||after.distance<8)return;
   const delta=after.angle-before.angle;
   changeZoom(zoom*after.distance/before.distance);
   setOrbit(orbit.yaw-Math.atan2(Math.sin(delta),Math.cos(delta)),orbit.pitch);
  });
- for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>pointers.delete(e.pointerId));
+ canvas.addEventListener('pointerup',e=>{if(tap?.id===e.pointerId&&pointers.size===1&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=7)onTap(e);tap=null;pointers.delete(e.pointerId);});
+ for(const name of ['pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{tap=null;pointers.delete(e.pointerId);});
 }
 
 for(const button of document.querySelectorAll('[data-camera]'))button.addEventListener('click',()=>{focus=button.dataset.camera;changeZoom(1);resetOrbit();for(const b of document.querySelectorAll('[data-camera]'))b.setAttribute('aria-pressed',String(b===button));resize();});
@@ -153,7 +156,12 @@ window.addEventListener('pageshow',event=>{if(event.persisted){last=undefined;fr
 try{
  const [THREE,{mountOht,cameraPose}]=await Promise.all([import('../smt/vendor/three.module.js'),import('./view.mjs')]);
  scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(42,1,.1,150);changeZoom(zoom);
- renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.domElement.setAttribute('aria-label',canvasLabel());renderer.domElement.setAttribute('role','img');$('viewport').prepend(renderer.domElement);bindOrbit(renderer.domElement);
+ renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.domElement.setAttribute('aria-label',canvasLabel());renderer.domElement.setAttribute('role','img');$('viewport').prepend(renderer.domElement);const pick=new THREE.Raycaster();bindOrbit(renderer.domElement,e=>{
+  if(!view)return;const bounds=renderer.domElement.getBoundingClientRect();
+  if(!bounds.width||!bounds.height)return;
+  pick.setFromCamera(new THREE.Vector2(2*(e.clientX-bounds.left)/bounds.width-1,1-2*(e.clientY-bounds.top)/bounds.height),camera);
+  if(pick.intersectObject(view.carrier,true).length)document.querySelector('[data-camera=follow]').click();
+ });
  scene.add(new THREE.HemisphereLight(0xffffff,0x425869,2));const light=new THREE.DirectionalLight(0xffffff,2.2);light.position.set(2,9,6);scene.add(light);
  view=mountOht(scene,{label(parent,text,x,y,z){const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;const ctx=canvas.getContext('2d');ctx.fillStyle='#142431';ctx.fillRect(0,0,256,64);ctx.font='bold 32px system-ui';ctx.fillStyle='#edf3f8';ctx.textAlign='center';ctx.fillText(text,128,44);const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(canvas),depthTest:false}));sprite.position.set(x,y,z);sprite.scale.set(1.6,.4,1);parent.add(sprite);}});
  const theme=()=>{const dark=document.documentElement.dataset.theme==='dark';scene.background=new THREE.Color(dark?0x14283c:0xaab6c5);view.theme(dark);};theme();new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
