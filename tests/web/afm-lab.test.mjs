@@ -54,3 +54,10 @@ test('ROI and paired RMS controls have explicit markup and no automatic classifi
   assert.match(html,/차이 RMS는 각 표면/);assert.match(html,/자동 추정하거나 합격·불합격을 판정하지 않습니다/);
   assert.match(ui,/p.stepRegion===null\?'ROI 미정'/);
 });
+
+test('AFM reader wording distinguishes paired difference RMS, areal Sq and profile Rq',()=>{
+  const html=readFileSync(new URL('../../web/afm/index.html',import.meta.url),'utf8');
+  assert.match(html,/차이 RMS는 각 표면에서 평균 높이를 뺀 2차원 면적 RMS 높이\(Sq\)가 아닙니다/);
+  assert.match(html,/Rq는 1차원 프로파일의 RMS 거칠기 기호/);
+  assert.match(html,/이 화면은 Sq나 Rq 자체를 계산하지 않습니다/);
+});
