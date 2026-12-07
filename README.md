@@ -13,6 +13,7 @@
   <a href="https://fabguard-ai.vercel.app/"><strong>🌐 웹 데모 보기 →</strong></a> ·
   <a href="https://fabguard-ai.vercel.app/smt/">SMT 3D 실험실</a> ·
   <a href="https://fabguard-ai.vercel.app/secom/">반도체 분석</a> ·
+  <a href="https://fabguard-ai.vercel.app/tft/index.html">TFT 합성 곡선 연구실</a> ·
   <a href="https://github.com/heechan9/fabguard-ai/blob/main/results/v1/RESULTS_SUMMARY.md">📊 정본 결과</a> ·
   <a href="https://github.com/heechan9/fabguard-ai/blob/main/docs/PHASE1_ADVANCED_VALIDATION.md">🔬 상세 검증 결과</a> ·
   <a href="https://github.com/heechan9/fabguard-ai/blob/main/docs/validation/REPRODUCIBILITY.md">🧪 재현 방법</a> ·
@@ -51,6 +52,19 @@
 <p align="center"><sub>위 이미지는 독자 제작 콘셉트이며 실제 공장·제휴·현장 배포 실적을 나타내지 않습니다.</sub></p>
 
 ---
+
+## TFT 웹 연구실 · 2026-12-07 공개 상태
+
+**확인 기준:** 공개 main [`fc1bbe5`](https://github.com/heechan9/fabguard-ai/commit/fc1bbe5e9a1a98fa8a6ac6fbe7711dccd673dabf) 및 [Vercel 운영 배포](https://vercel.com/heechan9/fabguard-ai/AQ2mHXop95edok3tF1sKiHjdV1Ss)의 커밋 일치·READY 상태를 확인했습니다. 아래 기존 프로젝트 상태와 과거 검증 기록은 해당 날짜의 스냅샷입니다.
+
+| 구분 | 공개 기능과 검증 범위 |
+|---|---|
+| **[TFT 합성 곡선 연구실](https://fabguard-ai.vercel.app/tft/index.html)** | [#265](https://github.com/heechan9/fabguard-ai/pull/265) 병합·운영 배포 메타데이터 확인. 25점 가상 I–V 곡선, 연속 결측 선택, 선형/PCHIP 비교, MAE, 관측·복원·보류 기록. PR의 고정 head에서 웹 테스트 437개·워크플로 8개 통과 및 PC/모바일 미리보기 검사 기록. 운영 배포 후 별도 브라우저 재검사는 이 확인에 포함하지 않습니다. |
+| **[TFT 오프라인 계산 예제](docs/research/synthetic-tft-gap/README.md)** | [#264](https://github.com/heechan9/fabguard-ai/pull/264) 병합. 동일한 가상 곡선의 Python/SciPy 계산과 전압 구간·끝단·미확인 전압 보류를 재현합니다. |
+| **AFM 합성 표면 연구실** | [#266](https://github.com/heechan9/fabguard-ai/pull/266) 검토용 PR. 전체 및 사전 지정 ROI의 높이 차이 MAE/RMS, 누락·잘못된 ROI 보류. 2026-12-07 확인 시점에는 main 미병합·정식 운영 미반영이며 최신 브라우저 검사를 별도 진행 중입니다. |
+| **식각 공정 비교** | [#263](https://github.com/heechan9/fabguard-ai/pull/263) 별도 검토 중인 공개 오프라인 연구입니다. 현재 운영 기능으로 간주하지 않습니다. |
+
+위 연구실은 계측과 데이터 품질 개념을 설명하는 합성 실습입니다. 실제 TFT·AFM 계측값, 자동 불량 판정, 수율·비용 개선을 입증하지 않으며, SECOM 정본 평가의 성능 수치도 변경하지 않습니다.
 
 ## 30초 요약
 
