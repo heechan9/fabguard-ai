@@ -1,6 +1,7 @@
-import {OhtSimulation} from './model.mjs';
+import {OhtSimulation,poseAt} from './model.mjs';
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const $=id=>document.getElementById(id),sim=new OhtSimulation();
-const english={turnLeft:'↶ Rotate left',turnRight:'↷ Rotate right',turnReset:'Reset angle',cameraFollow:'Follow wafer carrier',zoomOut:'− Zoom out',zoomIn:'＋ Zoom in',zoomHome:'Reset size',zoomHint:'Drag with one finger to orbit. Pinch or twist with two fingers.',playHint:'Press Play. Watch it pick up at A and lower at B.',ackDetails:'Checking versus restarting',ackShort:'Recording a check does not clear the delay.',guideTitle:'Overhead transfer diagram',guideToggle:'Motion diagram',portA:'A · departure',portB:'B · arrival',expertSequence:'Expert details · transfer sequence',skip:'Skip to concept',smt:'Separate SMT / floor AGV',secom:'Real SECOM analysis',title:'Travel overhead. Lower to the load port.',lead:'Follow one wafer carrier (FOUP) as it travels overhead from A to B.',boundary:'Simulated transfer · No connection to real equipment',scene:'OHT-01 · Overhead transport concept',synthetic:'Synthetic geometry · Not physical dimensions',fallback:'3D is unavailable. The motion diagram follows the same simulation.',sceneLabel:'A ← Ceiling rail · Hoist · Synthetic FOUP → B',overview:'Overview',cameraA:'View load port A',cameraB:'View load port B',cameraNote:'Tap the carrier in 3D to follow it. Only the camera changes.',controlTitle:'PLAY THE EXPLANATION',caseLabel:'Illustrative case',normal:'Basic transfer · A → B',delay:'Long stop at B · Delay check',caseNote:'Changing cases resets time to zero and pauses.',play:'Play',reset:'Reset · Pause',replay:'Replay from start',clock:'Illustrative time',carrier:'FOUP location',ack:'Record a human check',ackNote:'This only records a check in this page. It is not recovery, delay clearance or work approval. Delay remains until reset, case change or Replay. Replay starts a new illustrative run, not recovery.',howTitle:'One container, continuous transfer',how:'Approach → stop → lower and pick → raise → travel to B → stop → lower and place → raise empty → return empty. The single container belongs to A, the hoist or B, never multiple places.',delayTitle:'How to read the long stop',delayBody:'The delay case stops for 8 illustrative seconds after arrival at B, then indicates a delay. The container stays on the vehicle; it never restarts automatically. A human check is not recovery. This timing is not an equipment threshold.',limitsTitle:'What this scene does not do',limits:'Separate from the SMT PCB line and floor AGV. SECOM, UR3 and Fledge sensors do not drive motion. No SLAM, real motion control, physical clearance, collision or safety validation, logistics optimization or throughput prediction. No manufacturer designs, models or logos are reproduced.',sourcesTitle:'Public terminology references',sources:'Muratec describes the basic ceiling-track, lifting-hoist and load-port-access concept. Daifuku presents Cleanway overhead cleanroom transport. These sources do not validate this synthetic geometry, timing or performance.'};
+const english={wheelHint:'On desktop, focus the 3D picture before scrolling to zoom.',turnLeft:'↶ Rotate left',turnRight:'↷ Rotate right',turnReset:'Reset angle',cameraFollow:'Follow wafer carrier',zoomOut:'− Zoom out',zoomIn:'＋ Zoom in',zoomHome:'Reset size',zoomHint:'Drag with one finger to orbit. Pinch or twist with two fingers.',playHint:'Press Play. Watch it pick up at A and lower at B.',ackDetails:'Checking versus restarting',ackShort:'Recording a check does not clear the delay.',guideTitle:'Overhead transfer diagram',guideToggle:'Motion diagram',portA:'A · departure',portB:'B · arrival',expertSequence:'Expert details · transfer sequence',skip:'Skip to concept',smt:'Separate SMT / floor AGV',secom:'Real SECOM analysis',title:'Travel overhead. Lower to the load port.',lead:'Follow one wafer carrier (FOUP) as it travels overhead from A to B.',boundary:'Simulated transfer · No connection to real equipment',scene:'OHT-01 · Overhead transport concept',synthetic:'Synthetic geometry · Not physical dimensions',fallback:'3D is unavailable. The motion diagram follows the same simulation.',sceneLabel:'A ← Ceiling rail · Hoist · Synthetic FOUP → B',overview:'Overview',cameraA:'View load port A',cameraB:'View load port B',cameraNote:'Tap the carrier in 3D to follow it. Only the camera changes.',controlTitle:'PLAY THE EXPLANATION',caseLabel:'Illustrative case',normal:'Basic transfer · A → B',delay:'Long stop at B · Delay check',caseNote:'Changing cases resets time to zero and pauses.',play:'Play',reset:'Reset · Pause',replay:'Replay from start',clock:'Illustrative time',carrier:'FOUP location',ack:'Record a human check',ackNote:'This only records a check in this page. It is not recovery, delay clearance or work approval. Delay remains until reset, case change or Replay. Replay starts a new illustrative run, not recovery.',howTitle:'One container, continuous transfer',how:'Approach → stop → lower and pick → raise → travel to B → stop → lower and place → raise empty → return empty. The single container belongs to A, the hoist or B, never multiple places.',delayTitle:'How to read the long stop',delayBody:'The delay case stops for 8 illustrative seconds after arrival at B, then indicates a delay. The container stays on the vehicle; it never restarts automatically. A human check is not recovery. This timing is not an equipment threshold.',limitsTitle:'What this scene does not do',limits:'Separate from the SMT PCB line and floor AGV. SECOM, UR3 and Fledge sensors do not drive motion. No SLAM, real motion control, physical clearance, collision or safety validation, logistics optimization or throughput prediction. No manufacturer designs, models or logos are reproduced.',sourcesTitle:'Public terminology references',sources:'Muratec describes the basic ceiling-track, lifting-hoist and load-port-access concept. Daifuku presents Cleanway overhead cleanroom transport. These sources do not validate this synthetic geometry, timing or performance.'};
 const korean=new Map([...document.querySelectorAll('[data-copy]')].map(el=>[el,el.textContent]));
 let useGuide=false,webglFailed=false;
 const orbit={yaw:Math.atan2(.35,1),pitch:Math.atan2(.55,Math.hypot(.35,1))};
@@ -16,7 +17,8 @@ function render(){
  $('status').dataset.phase=p.phase;
  const time=sim.time.toFixed(1);if($('clock').value!==time)$('clock').value=time;
  setText('carrier-location',p.owner==='hoist'?words('호이스트에 부착','Attached to hoist'):p.owner==='port-a'?words('로드포트 A','Load port A'):words('로드포트 B','Load port B'));
- setText('play',sim.running?words('일시정지','Pause'):words('재생','Play'));$('play').disabled=sim.time>=sim.end;
+ setText('play',reduceMotion.matches?words('다음 단계','Next step'):sim.running?words('일시정지','Pause'):words('재생','Play'));
+ setText('play-hint',reduceMotion.matches?words('동작 줄이기: 버튼을 누를 때마다 한 단계씩 바뀝니다.','Reduced motion: advance one phase at a time.'):words('재생을 누르고, A에서 집어 B에 내려놓는 모습을 보세요.','Press Play. Watch it pick up at A and lower at B.'));$('play').disabled=sim.time>=sim.end;
  $('ack').disabled=!p.delayed||sim.acknowledged;
  $('delay-state').dataset.delayed=String(p.delayed);
  setText('delay-state',p.delayed?words('지연 유지 · 확인 기록으로 해제되지 않음','Delay latched · a check does not clear it'):words('지연 미표시 · 실제 장비 정상 판정 아님','No delay indication · not a real-equipment health verdict'));
@@ -70,9 +72,18 @@ function language(){
  lastStatus='';if(renderer)renderer.domElement.setAttribute('aria-label',canvasLabel());render();
 }
 $('language').addEventListener('click',()=>{en=!en;const url=new URL(location.href);if(en)url.searchParams.set('lang','en');else url.searchParams.delete('lang');history.replaceState(null,'',url);language();});
-$('play').addEventListener('click',()=>{if(sim.running)sim.pause();else sim.play();render();});
+
+function stepWithoutMotion(){
+ const phase=sim.pose.phase;
+ // All phase boundaries in the illustrative model are on whole seconds.
+ let next=Math.min(sim.end,Math.floor(sim.time)+1);
+ while(next<sim.end&&poseAt(next,sim.scenario).phase===phase)next+=1;
+ sim.play();sim.advance(next-sim.time);sim.pause();
+}
+$('play').addEventListener('click',()=>{if(reduceMotion.matches)stepWithoutMotion();else if(sim.running)sim.pause();else sim.play();render();});
+reduceMotion.addEventListener('change',()=>{if(reduceMotion.matches)sim.pause();render();});
 $('reset').addEventListener('click',()=>{sim.reset();render();});
-$('replay').addEventListener('click',()=>{sim.replay();render();});
+$('replay').addEventListener('click',()=>{if(reduceMotion.matches)sim.reset();else sim.replay();render();});
 $('scenario').addEventListener('change',()=>{sim.reset($('scenario').value);render();});
 $('ack').addEventListener('click',()=>{sim.acknowledge();render();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){sim.pause();render();}});
@@ -123,6 +134,14 @@ $(turnIds[0]).addEventListener('click',()=>setOrbit(orbit.yaw+.24,orbit.pitch));
 $(turnIds[1]).addEventListener('click',()=>setOrbit(orbit.yaw-.24,orbit.pitch));
 $(turnIds[2]).addEventListener('click',resetOrbit);
 function bindOrbit(canvas,onTap){
+ canvas.tabIndex=0;
+ canvas.addEventListener('wheel',event=>{
+  if(document.activeElement!==canvas&&!event.ctrlKey&&!event.metaKey)return;
+  if(!event.cancelable)return;
+  event.preventDefault();
+  const pixels=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?Math.max(1,canvas.clientHeight):1);
+  changeZoom(zoom*Math.exp(-Math.max(-180,Math.min(180,pixels))*.004));
+ },{passive:false});
  const pointers=new Map();let tap=null;
  const pair=()=>{const [a,b]=[...pointers.values()];return a&&b?{distance:Math.hypot(b.x-a.x,b.y-a.y),angle:Math.atan2(b.y-a.y,b.x-a.x)}:null;};
  canvas.addEventListener('pointerdown',e=>{
@@ -156,7 +175,7 @@ window.addEventListener('pageshow',event=>{if(event.persisted){last=undefined;fr
 try{
  const [THREE,{mountOht,cameraPose}]=await Promise.all([import('../smt/vendor/three.module.js'),import('./view.mjs')]);
  scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(42,1,.1,150);changeZoom(zoom);
- renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.domElement.setAttribute('aria-label',canvasLabel());renderer.domElement.setAttribute('role','img');$('viewport').prepend(renderer.domElement);const pick=new THREE.Raycaster();bindOrbit(renderer.domElement,e=>{
+ renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.domElement.setAttribute('aria-label',canvasLabel());renderer.domElement.setAttribute('role','img');renderer.domElement.setAttribute('aria-describedby','oht-gesture-hint oht-wheel-hint');$('viewport').prepend(renderer.domElement);const pick=new THREE.Raycaster();bindOrbit(renderer.domElement,e=>{
   if(!view)return;const bounds=renderer.domElement.getBoundingClientRect();
   if(!bounds.width||!bounds.height)return;
   pick.setFromCamera(new THREE.Vector2(2*(e.clientX-bounds.left)/bounds.width-1,1-2*(e.clientY-bounds.top)/bounds.height),camera);
