@@ -66,4 +66,47 @@ async function faultChecks(browser){
 
 }
 
-(async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.FABGUARD_BROWSER_PATH});const report=[];try{for(const width of [1366,390,360]){const context=await browser.newContext({viewport:{width,height:900}});await context.route('**/*',r=>new URL(r.request().url()).origin===base.origin?r.continue():r.abort());const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(new URL('/#summary',base).href);await page.locator('.cc-more summary').click();await page.locator('.cc-more a[href="/research-hub/index.html"]').click();await page.waitForURL('**/research-hub/index.html');await page.locator('#recorded article').first().waitFor();assert.equal(await page.locator('#recorded article').count(),2);assert.match(await page.locator('#recorded').innerText(),/126장/);assert.match(await page.locator('#recorded').innerText(),/84장/);await page.locator('#run').click();await page.locator('#outputs article').last().waitFor();assert.equal(await page.locator('#outputs [data-state="descriptive"]').count(),5);await page.locator('#example').selectOption('gap');assert.equal(await page.locator('#outputs article').count(),0);await page.locator('#run').click();await page.locator('#outputs [data-state="withheld"]').first().waitFor();assert.equal(await page.locator('#outputs [data-state="withheld"]').count(),4);assert.equal(await page.locator('#outputs [data-state="descriptive"]').count(),1);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:path.join(out,'hub-'+width+'.png'),fullPage:true});for(const route of ['probe','tft','afm','nand','lam9600']){const href='/'+route+'/index.html';await page.locator('section article a[href="'+href+'"]').first().click();await page.waitForURL('**'+href);assert.ok((await page.locator('h1').innerText()).length>0);await page.goBack();await page.waitForURL('**/research-hub/index.html');}assert.deepEqual(errors,[]);report.push({width,links:5,reference:5,withheld:4});await context.close();}report.push({faults:await faultChecks(browser)});}finally{await browser.close();fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2));}console.log(JSON.stringify(report));})().catch(e=>{console.error(e);process.exitCode=1;});
+async function checkLabControls(page,route){
+ const read=id=>page.locator('#'+id).innerText();
+ const select=async v=>page.locator('#scenario').selectOption(v);
+ const equal=async (id,value)=>assert.equal((await read(id)).trim(),String(value),route+' '+id);
+ if(route==='nand'){
+  for(const [mode,coverage,min] of [['nominal','5 / 5','88'],['narrow','5 / 5','60'],['missing','4 / 5','—'],['duplicate','5 / 5','—'],['invalid','4 / 5','—']]){
+   await select(mode);await equal('coverage',coverage);await equal('min',min);assert.equal(await page.locator('#rows tr').count(),5);
+   if(min==='—'){for(const id of ['ratio','x','y'])await equal(id,'—');assert.match(await read('status'),/보류/);}
+  }
+  await select('nominal');await equal('min','88');await equal('x','32');return 6;
+ }
+ if(route==='probe'){
+  const valid=new Set(['valid','mixed_units','reverse_valid']);
+  const modes=['valid','mixed_units','unknown_unit','contact_unknown','compliance','duplicate','wrong_direction','foreign_device','late_record','missing_point','reverse_valid'];
+  for(const mode of modes){
+   await select(mode);await equal('planned',5);await equal('received',mode==='duplicate'?6:mode==='missing_point'?4:5);await equal('eligible',valid.has(mode)?5:4);await equal('withheld',valid.has(mode)?0:1);await equal('segments',valid.has(mode)?'4 / 4':'2 / 4');
+   assert.equal(await page.locator('#rows tr').count(),5);
+   assert.equal(await page.locator('#curve circle').count(),valid.has(mode)?5:4);
+   assert.equal(await page.locator('#curve line').count(),valid.has(mode)?6:4);
+   if(!valid.has(mode))assert.equal(await page.locator('#rows tr').nth(2).locator('td').nth(5).innerText(),'—');
+   if(mode==='mixed_units'){assert.equal(await page.locator('#rows tr').nth(2).locator('td').nth(5).innerText(),'4');assert.equal(await page.locator('#rows tr').nth(2).locator('td').nth(4).innerText(),'1');}
+  }
+  await select('valid');await equal('eligible',5);assert.equal(await page.locator('#rows tr').first().locator('td').nth(5).innerText(),'0');return 12;
+ }
+ if(route==='lam9600'){
+  for(const [mode,n,k,b,c,rows] of [['sensor',126,15,'9 / 20','8 / 20',3],['early',84,10,'4 / 11','6 / 11',2]]){
+   await page.locator('#experiment').selectOption(mode);await equal('n',n);await equal('budget',k);await equal('baseline',b);await equal('candidate',c);assert.equal(await page.locator('#rows tr').count(),rows);
+  }
+  const baseHits=[1,1,2,2,2,3,3,3],candidateHits={gain:[1,2,3,3,3,3,3,3],loss:[0,0,0,0,0,1,2,3],tie:baseHits};
+  for(const mode of ['gain','loss','tie']){
+   await select(mode);await page.locator('#k').press('Home');
+   for(let k=1;k<=8;k++){
+    if(k>1)await page.locator('#k').press('ArrowRight');
+    await equal('s-base',baseHits[k-1]+' / 3');await equal('s-candidate',candidateHits[mode][k-1]+' / 3');
+    const groups=await Promise.all(['both','candidateOnly','baselineOnly','neither'].map(read));assert.ok(groups.every(x=>/^\d+$/.test(x)));assert.equal(groups.map(Number).reduce((a,b)=>a+b,0),3);
+    assert.equal(await page.locator('#synthetic-rows tr').count(),8);
+   }
+  }
+  await page.locator('#experiment').selectOption('sensor');await equal('baseline','9 / 20');return 27;
+ }
+ return 0;
+}
+
+(async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.FABGUARD_BROWSER_PATH});const report=[];try{for(const width of [1366,390,360]){const context=await browser.newContext({viewport:{width,height:900}});await context.route('**/*',r=>new URL(r.request().url()).origin===base.origin?r.continue():r.abort());const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(new URL('/#summary',base).href);await page.locator('.cc-more summary').click();await page.locator('.cc-more a[href="/research-hub/index.html"]').click();await page.waitForURL('**/research-hub/index.html');await page.locator('#recorded article').first().waitFor();assert.equal(await page.locator('#recorded article').count(),2);assert.match(await page.locator('#recorded').innerText(),/126장/);assert.match(await page.locator('#recorded').innerText(),/84장/);await page.locator('#run').click();await page.locator('#outputs article').last().waitFor();assert.equal(await page.locator('#outputs [data-state="descriptive"]').count(),5);await page.locator('#example').selectOption('gap');assert.equal(await page.locator('#outputs article').count(),0);await page.locator('#run').click();await page.locator('#outputs [data-state="withheld"]').first().waitFor();assert.equal(await page.locator('#outputs [data-state="withheld"]').count(),4);assert.equal(await page.locator('#outputs [data-state="descriptive"]').count(),1);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:path.join(out,'hub-'+width+'.png'),fullPage:true});let directCases=0;for(const route of ['probe','tft','afm','nand','lam9600']){const href='/'+route+'/index.html';await page.locator('section article a[href="'+href+'"]').first().click();await page.waitForURL('**'+href);assert.ok((await page.locator('h1').innerText()).length>0);directCases+=await checkLabControls(page,route);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),route+' horizontal overflow');await page.goBack();await page.waitForURL('**/research-hub/index.html');}assert.deepEqual(errors,[]);report.push({width,links:5,reference:5,withheld:4,directCases});await context.close();}report.push({faults:await faultChecks(browser)});}finally{await browser.close();fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2));}console.log(JSON.stringify(report));})().catch(e=>{console.error(e);process.exitCode=1;});
