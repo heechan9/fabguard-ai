@@ -13,6 +13,7 @@ const labels = {
   equipment: ['장비 CSV 점검', 'Equipment CSV check'],
   ur3: ['UR3 센서 기록', 'UR3 sensor records'],
   tft: ['TFT 합성 곡선 연구실', 'Synthetic TFT curve lab'],
+  afm: ['AFM 합성 표면 연구실', 'Synthetic AFM surface lab'],
   research: ['연구 근거·적용 상태', 'Research evidence'],
   oht: ['OHT 천장 이송 체험', 'OHT transport concept'],
   robot: ['로봇 진동·SPC 실험', 'Robot vibration / SPC'],
@@ -26,7 +27,7 @@ const pages = {
   '/robot/ur3': 'ur3', '/research': 'research', '/oht': 'oht',
   '/robot': 'robot', '/equipment/context-review.html': 'context',
   '/secom/research.html': 'preprocessing', '/smt/references.html': 'references',
-  '/review': 'review', '/tft': 'tft',
+  '/review': 'review', '/tft': 'tft', '/afm': 'afm',
 };
 const bilingualPages = new Set(['/', '/oht', '/review']);
 
