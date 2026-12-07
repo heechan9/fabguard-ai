@@ -1,0 +1,70 @@
+name: AFM synthetic research browser verification
+on:
+  pull_request:
+    paths:
+      - 'web/afm/**'
+      - 'web/tft/**'
+      - 'web/index.html'
+      - 'web/site-shell.mjs'
+      - 'tests/web/afm-lab.test.mjs'
+      - 'verification/check_afm_lab.cjs'
+      - '.github/workflows/afm-lab-ui.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  afm-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Record tested commit and PR ancestry
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          EXPECTED_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git rev-parse HEAD
+          if [ -n "$EXPECTED_HEAD" ]; then
+            git merge-base --is-ancestor "$EXPECTED_HEAD" HEAD
+            git merge-base --is-ancestor "$EXPECTED_BASE" HEAD
+          fi
+      - name: Isolated Chrome driver
+        timeout-minutes: 3
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: |
+          command -v google-chrome
+          google-chrome --version
+          timeout 120s npm install --prefix "$RUNNER_TEMP/afm-driver" --ignore-scripts --no-audit --no-fund playwright@1.62.1
+      - name: AFM regression and local Chrome navigation/ROI verification
+        timeout-minutes: 5
+        env:
+          FABGUARD_BASE_URL: http://127.0.0.1:8776
+          FABGUARD_BROWSER_PATH: /usr/bin/google-chrome
+          FABGUARD_UI_OUTPUT: ${{ runner.temp }}/afm-lab
+        run: |
+          node --test tests/web/afm-lab.test.mjs
+          python3 -m http.server 8776 --bind 127.0.0.1 --directory web > "$RUNNER_TEMP/afm-server.log" 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID"' EXIT
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent "$FABGUARD_BASE_URL/afm/index.html" > /dev/null; then break; fi
+            sleep 0.25
+          done
+          curl --fail --silent "$FABGUARD_BASE_URL/afm/index.html" > /dev/null
+          NODE_PATH="$RUNNER_TEMP/afm-driver/node_modules" timeout 240s node verification/check_afm_lab.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: afm-browser-${{ github.event.pull_request.head.sha || github.sha }}
+          path: |
+            ${{ runner.temp }}/afm-lab
+            ${{ runner.temp }}/afm-server.log
+          retention-days: 14
+          if-no-files-found: warn
