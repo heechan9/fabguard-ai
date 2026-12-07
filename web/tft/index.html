@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="합성 TFT 전류 곡선의 연속 결측을 브라우저에서 비교하는 연구 실습">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>FabGuard AI · TFT Research Lab</title>
+<link rel="stylesheet" href="./lab.css">
+<script type="module" src="./lab.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#content">본문으로 건너뛰기</a>
+<header><a href="/#summary">FABGUARD AI</a><span>RESEARCH LAB / 01</span></header>
+<main id="content" tabindex="-1">
+<section class="intro">
+<p class="eyebrow">SYNTHETIC · OFFLINE · RESEARCH ONLY</p>
+<h1>TFT 전기적 특성 분석실 <small>TFT Research Lab</small></h1>
+<p>가상의 드레인 전압–전류 곡선에서 연속 측정점을 가리고, 선형 보간과 형상 보존 3차 보간(PCHIP)을 같은 위치에서 비교합니다.</p>
+<p class="notice"><strong>합성 예제 전용.</strong> 실제 TFT 물성, 측정 장비 성능, 불량 검출 또는 현장 개선을 검증하지 않습니다. 원본 파일 업로드·장비 연결·서버 전송 없음. Fictional data only; no production validation.</p>
+</section>
+<section class="panel" aria-labelledby="controls-title">
+<h2 id="controls-title">01 · 결측 구간 설정 / Mask an interval</h2>
+<p id="help">0~24번 중 시작점과 연속 결측점 수를 선택하세요. 20번은 의도적으로 전압 미확인 상태입니다. 양쪽 관측점이 없거나 전압이 미확인이면 복원을 보류합니다.</p>
+<div class="controls"><label>시작 인덱스 <input id="start" type="number" min="0" max="24" step="1" value="12" aria-describedby="help"></label><label>연속 결측점 수 <input id="length" type="number" min="1" max="25" step="1" value="4" aria-describedby="help"></label><button id="reset" type="button">기본 예제</button><button id="edge" type="button">끝단 보류 예제</button><button id="unknown" type="button">전압 미확인 예제</button></div>
+<noscript><p>계산을 실행하려면 JavaScript가 필요합니다.</p></noscript>
+<p id="status" role="status" aria-live="polite">계산 전 / Not run</p>
+</section>
+<section class="panel" aria-labelledby="chart-title">
+<h2 id="chart-title">02 · I–V 곡선과 복원값 / Curve comparison</h2>
+<p class="legend"><span>● 관측 / Observed</span><span>× 선형 / Linear</span><span>◇ PCHIP</span></p>
+<svg id="chart" viewBox="0 0 640 320" role="img" aria-labelledby="chart-title chart-description"><desc id="chart-description">계산 후 관측점과 두 복원값을 표시합니다. 아래 표에서도 값을 확인할 수 있습니다.</desc><g id="plot"></g></svg>
+<p>전압 미확인점은 그래프에서 제외합니다. 복원값을 실측점처럼 연결하지 않습니다.</p>
+<div class="metrics"><div><span>복원 / 보류 (가린 점)</span><strong id="coverage">—</strong></div><div><span>선형 MAE (nA)</span><strong id="linear-mae">—</strong></div><div><span>PCHIP MAE (nA)</span><strong id="pchip-mae">—</strong></div></div>
+<p>MAE는 복원 가능한 가린 점에 대해서만 합성 참값과 비교한 평균 절대 오차입니다. 실제 계측 오차가 아닙니다. 복원점이 없으면 미정입니다.</p>
+</section>
+<section class="panel" aria-labelledby="table-title">
+<h2 id="table-title">03 · 점별 기록 / Evidence rows</h2>
+<p>합성 참값은 계산 후 검산에만 사용합니다. 관측·복원·보류를 구분하며 모든 25개 행을 유지합니다. 전압 구간은 예제 표시 규칙입니다.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="점별 기록 표 가로 스크롤"><table><caption>전압(mV), 전류(nA), 결측 길이</caption><thead><tr><th scope="col">점</th><th scope="col">mV</th><th scope="col">구간 (V)</th><th scope="col">상태</th><th scope="col">관측</th><th scope="col">선형</th><th scope="col">PCHIP</th><th scope="col">결측 길이</th><th scope="col">검산 참값</th><th scope="col">보류 이유</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+<section class="panel"><h2>연구 경계 / Research boundary</h2><p>전압 125×(k−6) mV, 전류 25+2k+max(k−13,0)² nA로 생성한 단일 가상 곡선입니다. PCHIP은 양쪽 관측점과 가능한 인접 관측점으로 기울기를 계산합니다. 보간은 사후 복원이며 미래 데이터 없이 작동하는 조기경보나 실제 TFT 특성 추출이 아닙니다.</p><p><a href="https://github.com/heechan9/fabguard-ai/pull/264">공개 Python 비교 예제 (#264, 별도 PR)</a> · <a href="/research/index.html">기존 연구 근거</a> · <a href="/#summary">프로젝트 홈</a></p></section>
+</main>
+<footer>FABGUARD AI · Synthetic research exercise · Engineers decide.</footer>
+</body>
+</html>

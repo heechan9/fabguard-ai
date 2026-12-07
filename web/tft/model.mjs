@@ -1,0 +1,11 @@
+/* Fictional deterministic curve; PCHIP via monotonic Hermite slopes. */
+function fixture() {return Array.from({length:25},(_,k)=>({mv:k===20?null:125*(k-6),current:25+2*k+Math.max(k-13,0)**2}));}
+
+function endpoint(h0,h1,m0,m1){let d=((2*h0+h1)*m0-h0*m1)/(h0+h1);if(Math.sign(d)!==Math.sign(m0))return 0;if(Math.sign(m0)!==Math.sign(m1)&&Math.abs(d)>3*Math.abs(m0))return 3*m0;return d;}
+
+function slopes(xs,ys){const h=xs.slice(1).map((x,i)=>x-xs[i]),m=h.map((v,i)=>(ys[i+1]-ys[i])/v);if(h.length===1)return [m[0],m[0]];return xs.map((_,i)=>{if(i===0)return endpoint(h[0],h[1],m[0],m[1]);if(i===xs.length-1)return endpoint(h.at(-1),h.at(-2),m.at(-1),m.at(-2));if(m[i-1]===0||m[i]===0||Math.sign(m[i-1])!==Math.sign(m[i]))return 0;const w1=2*h[i]+h[i-1],w2=h[i]+2*h[i-1];return (w1+w2)/(w1/m[i-1]+w2/m[i]);});}
+
+function band(mv){return mv===null?'—':mv<0?'V < 0':mv<1000?'0 ≤ V < 1':'V ≥ 1';}
+
+function reconstruct(start,length,points=fixture()){if(!Number.isInteger(start)||!Number.isInteger(length)||start<0||length<1||start+length>points.length)throw new RangeError('Invalid interval');const stop=start+length;const held=start===0||stop===points.length?'edge':points.slice(start-1,stop+1).some(p=>p.mv===null)?'unknown_voltage':'';const pred=new Map();if(!held){const support=[start-1,stop];if(start>=2&&points[start-2].mv!==null)support.unshift(start-2);if(stop+1<points.length&&points[stop+1].mv!==null)support.push(stop+1);const xs=support.map(i=>points[i].mv),ys=support.map(i=>points[i].current),d=slopes(xs,ys),j=support.indexOf(start-1),h=xs[j+1]-xs[j];for(let i=start;i<stop;i++){const t=(points[i].mv-xs[j])/h;const linear=ys[j]+t*(ys[j+1]-ys[j]);const pchip=(2*t**3-3*t**2+1)*ys[j]+(t**3-2*t**2+t)*h*d[j]+(-2*t**3+3*t**2)*ys[j+1]+(t**3-t**2)*h*d[j+1];pred.set(i,{linear,pchip});}}return points.map((p,i)=>{const masked=i>=start&&i<stop;const reason=masked?held:p.mv===null?'unknown_voltage':'';return {index:i,mv:p.mv,band:band(p.mv),status:reason?'withheld':masked?'reconstructed':'observed',available:!masked&&!reason?p.current:null,linear:pred.get(i)?.linear??null,pchip:pred.get(i)?.pchip??null,reference:masked?p.current:null,gap:masked?length:0,reason};});}
+export {fixture,reconstruct};
