@@ -53,6 +53,16 @@
 
 ---
 
+## 통합 연구실 안정화 · 2026-12-08 확인
+
+**현재 확인된 운영 기준:** [`bcb267b`](https://github.com/heechan9/fabguard-ai/commit/bcb267b42e349beb6fa4aae66e6ed3c4b6a6b3c8)와 [Vercel 운영 배포](https://vercel.com/heechan9/fabguard-ai/8tmnXdF8fsBdogB56zdcdWuwFcp8)의 SHA 일치 및 READY 메타데이터를 확인했습니다. 운영 브라우저 실기기 검증은 별도입니다.
+
+- **[TFT](https://fabguard-ai.vercel.app/tft/index.html) · [AFM](https://fabguard-ai.vercel.app/afm/index.html):** main 병합 및 운영 배포 확인. AFM [#266](https://github.com/heechan9/fabguard-ai/pull/266)의 수정 head `1291655` 기준 CI 9종 성공, CodeRabbit 지적(빈 문자열과 숫자 0 구분) 해결. AFM 계산 자체는 변경하지 않았습니다.
+- **통합 출시 후보:** [#273](https://github.com/heechan9/fabguard-ai/pull/273)는 최신 main에 NAND·프로브·LAM·통합 연구실의 변경을 결합한 검증 후보입니다. 2026-12-08 확인 시점에 미병합이며, 이전 개별 PR의 CI를 최종 후보의 검증으로 간주하지 않습니다. 통합 화면은 각 독립 합성 계산 및 별도 공개 집계를 보여주며 서로 다른 코호트·소자를 합산하지 않습니다.
+- **출시 기준:** 최종 후보의 정확한 SHA/트리 및 CI 확인, 미해결 차단 지적 없음, 실제 운영 배포 SHA 일치, 메뉴와 각 연구실 동작의 배포 후 검사, 직전 운영 배포(위 bcb267b) 롤백 경로 확인. 실제 제조·수율·현장 성능의 검증과는 별개입니다.
+
+아래 12월 7일 기록은 당시의 공개 상태를 보존한 스냅샷입니다.
+
 ## TFT 웹 연구실 · 2026-12-07 공개 상태
 
 **확인 기준:** 공개 main [`fc1bbe5`](https://github.com/heechan9/fabguard-ai/commit/fc1bbe5e9a1a98fa8a6ac6fbe7711dccd673dabf) 및 [Vercel 운영 배포](https://vercel.com/heechan9/fabguard-ai/AQ2mHXop95edok3tF1sKiHjdV1Ss)의 커밋 일치·READY 상태를 확인했습니다. 아래 기존 프로젝트 상태와 과거 검증 기록은 해당 날짜의 스냅샷입니다.
