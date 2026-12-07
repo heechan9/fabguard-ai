@@ -42,7 +42,7 @@ const resultIds=['overall','region','overall-rms','region-rms','trace-step','ret
           const wanted=scanOk?expected[scenario].map((v,i)=>roiOk||i===0||i===2?v:'—'):resultIds.map(()=> '—');
           for(let i=0;i<values.length;i++){
             if(wanted[i]==='—')assert.equal(values[i],'—',scenario+'/'+roi+'/'+resultIds[i]);
-            else assert.ok(Number.isFinite(Number(values[i]))&&Math.abs(Number(values[i])-Number(wanted[i]))<1e-9,scenario+'/'+roi+'/'+resultIds[i]);
+            else assert.ok(values[i]!==''&&Number.isFinite(Number(values[i]))&&Math.abs(Number(values[i])-Number(wanted[i]))<1e-9,scenario+'/'+roi+'/'+resultIds[i]);
           }
           assert.equal(await read('coverage'),scanOk?'48 / 48':'47 / 48');
           assert.equal(await read('roi-coverage'),roiOk?(scanOk?'12 / 12':'11 / 12'):'—');
