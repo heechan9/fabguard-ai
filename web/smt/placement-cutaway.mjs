@@ -249,9 +249,9 @@ export function studioEnvironment(){
 
 // Both the actual teaching canvas and its matched renders use this light rig.
 export function lightPlacementStudio(scene) {
-  scene.background=new THREE.Color(0x303e49);
+  scene.background=new THREE.Color(0x14283c);
   scene.environment=studioEnvironment();
-  const fill=new THREE.HemisphereLight(0xf0f6ff,0x68747c,1.22);
+  const fill=new THREE.HemisphereLight(0xf0f6ff,0x60788c,1.22);
   const key=new THREE.DirectionalLight(0xffe9ce,2.75);
   key.position.set(-3.6,5.4,4.5);
   key.target.position.set(0,1.14,0);
@@ -261,7 +261,7 @@ export function lightPlacementStudio(scene) {
   key.shadow.mapSize.set(512,512);
   key.shadow.normalBias=.009;key.shadow.bias=-.00035;
   key.shadow.autoUpdate=false;key.shadow.needsUpdate=true;
-  const rim=new THREE.DirectionalLight(0xbfdcff,1.45);rim.position.set(4,3,-2);
+  const rim=new THREE.DirectionalLight(0x8ee8ef,1.65);rim.position.set(4,3,-2);
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(18,18),new THREE.ShadowMaterial({opacity:.27,depthWrite:false}));
   ground.rotation.x=-Math.PI/2;ground.position.y=-.018;ground.receiveShadow=true;
   scene.add(fill,key,key.target,rim,ground);

@@ -23,9 +23,13 @@ function read(){
  $('lamp').setAttribute('fill',carried?'#79f0b6':'#d0dfdb');
  $('traveler').innerHTML=carried?chip(X[i]+19,Y[i]+90+Z[i],'#40504f'):'';
 }
-function reset(){clearTimeout(timer);cancelAnimationFrame(raf);running=false;i=0;$('play').disabled=false;$('step').disabled=false;move(X[0],Y[0],Z[0]);read();}
+function mode(open){
+ $('machine').classList.toggle('exploded',open);$('explode').setAttribute('aria-pressed',open);$('mode-label').textContent=open?'분해도 · 부품의 역할':'작동 보기 · 집기 → 이동 → 놓기';
+ if(open){$('stage').textContent='부품은 각각 무슨 일을 할까?';$('detail').textContent='레일이 노즐을 옮기고, 노즐은 공급대에서 부품을 집어 기판에 놓습니다.';}}
+function reset(){clearTimeout(timer);cancelAnimationFrame(raf);running=false;i=0;$('machine').classList.remove('moving');$('play').disabled=false;$('step').disabled=false;move(X[0],Y[0],Z[0]);read();}
 function advance(done){
  const prev=i; i=(i+1)%stages.length;
+ $('machine').classList.toggle('moving',[2,5].includes(i)); const dx=i===5?47:0;$('route').setAttribute('transform','translate('+(dx/2)+' '+(-dx/8)+')');
  if(reduced.matches){move(X[i],Y[i],Z[i]);read();done?.();return;}
  $('step').disabled=true;
  const start=performance.now();const carried=[1,2,4,5].includes(prev);
@@ -39,8 +43,11 @@ function advance(done){
  }
  raf=requestAnimationFrame(loop);
 }
-$('step').onclick=()=>advance();
-$('reset').onclick=reset;
-$('play').onclick=()=>{reset();running=true;$('play').disabled=true;$('step').disabled=true;function repeat(){if(i===6){running=false;$('play').disabled=false;$('step').disabled=false;return;}advance(()=>timer=setTimeout(repeat,520));}repeat();};
+$('step').onclick=()=>{if($('machine').classList.contains('exploded')){mode(false);read();if(!reduced.matches){$('step').disabled=true;timer=setTimeout(()=>advance(()=>{$('step').disabled=false;}),960);return;}}advance();};
+$('reset').onclick=()=>{reset();mode(false);};
+$('explode').onclick=()=>{const was=$('machine').classList.contains('exploded');reset();mode(!was);};
+$('play').onclick=()=>{const was=$('machine').classList.contains('exploded');reset();mode(false);running=true;$('play').disabled=true;$('step').disabled=true;function repeat(){if(i===6){running=false;$('play').disabled=false;$('step').disabled=false;return;}advance(()=>timer=setTimeout(repeat,reduced.matches?420:520));}timer=setTimeout(repeat,was&&!reduced.matches?980:100);};
 $('ticks').innerHTML=Array.from({length:26},(_,j)=>'<path d="M'+(204+j*17)+' '+(165-j*3.19)+'v3" stroke="#284e48" opacity=".64"/>').join('');
 reset();
+
+mode(true);
