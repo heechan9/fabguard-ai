@@ -31,3 +31,6 @@
 .placement-explainer-entry > a:focus-visible {outline:3px solid currentColor;outline-offset:-5px}
 .placement-explainer-entry > p {margin:0;color:var(--text);font-size:.93rem}
 @media(max-width:640px){.placement-explainer-entry{display:grid}.placement-explainer-entry > a{width:100%}}
+
+/* Preserve the CTA foreground against the shared Silver link palette. */
+#assembly-experience + .placement-explainer-entry > a {color:#fff}
