@@ -37,5 +37,5 @@ export async function runExamples(mode,load=loaders,loadMs=DEFAULT_LOAD_MS){
  }));
 }
 export async function recordedEtch(load=loaders.lam,loadMs=DEFAULT_LOAD_MS){
- try{const m=await boundedLoad(load,loadMs);const a=m.totals(m.experiments.sensor.rows),b=m.totals(m.experiments.early.rows);if(a.n!==126||a.positive!==20||a.k!==15||a.baseline!==9||a.candidate!==8||b.n!==84||b.positive!==11||b.k!==10||b.baseline!==4||b.candidate!==6)throw Error('recorded contract');return {sensor:a,early:b};}catch{return null;}
+ try{const m=await boundedLoad(load,loadMs);const a=m.totals(m.experiments.sensor.rows),b=m.totals(m.experiments.early.rows);if(a.n!==126||a.positive!==20||a.k!==15||a.baseline!==9||a.candidate!==8||b.n!==84||b.positive!==11||b.k!==10||b.baseline!==4||b.candidate!==6)throw Error('recorded contract');const batch33=m.experiments.early.rows.find(r=>r.batch==='33');if(batch33?.baselineAP!==0.525||batch33?.candidateAP!==0.398)throw Error('recorded AP contract');return {sensor:a,early:b,earlyBatch33AP:{baseline:batch33.baselineAP,candidate:batch33.candidateAP}};}catch{return null;}
 }
