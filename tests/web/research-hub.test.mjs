@@ -8,3 +8,20 @@ test('withholding and deterioration are separate and no global decision is retur
 test('module failure remains isolated and recorded failure never fabricates counts',async()=>{const loads={probe:()=>import('../../web/probe/model.mjs'),tft:()=>{throw Error('404')},afm:()=>import('../../web/afm/model.mjs'),nand:()=>import('../../web/nand/model.mjs'),lam:()=>import('../../web/lam9600/model.mjs')};const a=await runExamples('reference',loads);assert.deepEqual(a.map(r=>r.state),['descriptive','unavailable','descriptive','descriptive','descriptive']);assert.equal(await recordedEtch(()=>{throw Error('404')}),null);});
 test('recorded aggregates preserve separate cohorts and budgets',async()=>{const r=await recordedEtch();assert.equal(r.sensor.n,126);assert.equal(r.sensor.k,15);assert.equal(r.sensor.baseline,9);assert.equal(r.sensor.candidate,8);assert.equal(r.early.n,84);assert.equal(r.early.k,10);assert.equal(r.early.baseline,4);assert.equal(r.early.candidate,6);});
 test('static hub navigation and source files exist without scripts',()=>{const html=readFileSync(new URL('../../web/research-hub/index.html',import.meta.url),'utf8');const home=readFileSync(new URL('../../web/index.html',import.meta.url),'utf8');for(const e of entries){assert.ok(html.includes('href="'+e.path+'"'));assert.ok(existsSync(new URL('../../web'+e.path,import.meta.url)));}assert.match(home,/href="\/research-hub\/index.html"/);assert.equal(navigationKey('/research-hub/index.html'),'researchHub');assert.match(html,/connect-src 'none'/);assert.match(html,/동일 소자·웨이퍼·LOT가 아닙니다/);});
+
+test('unsettled or late module cannot indefinitely block independent results',async()=>{
+ const loads={probe:()=>import('../../web/probe/model.mjs'),tft:()=>new Promise(()=>{}),afm:()=>import('../../web/afm/model.mjs'),nand:()=>import('../../web/nand/model.mjs'),lam:()=>import('../../web/lam9600/model.mjs')};
+ // Warm the working modules; the short test deadline exercises only the injected hang.
+ await Promise.all(Object.entries(loads).filter(([k])=>k!=='tft').map(([,load])=>load()));
+ const a=await runExamples('reference',loads,200);
+ assert.deepEqual(a.map(r=>r.state),['descriptive','unavailable','descriptive','descriptive','descriptive']);
+ assert.equal(await recordedEtch(()=>new Promise(()=>{}),20),null);
+ let finish;const late=new Promise(resolve=>{finish=resolve;});
+ const b=await runExamples('reference',{...loads,tft:()=>late},200);
+ assert.equal(b[1].state,'unavailable');finish(await import('../../web/tft/model.mjs'));
+ await Promise.resolve();assert.equal(b[1].state,'unavailable');
+});
+test('changed historical aggregate counts are not silently displayed as pinned evidence',async()=>{
+ const m=await import('../../web/lam9600/model.mjs');
+ assert.equal(await recordedEtch(async()=>({...m,totals:rows=>({...m.totals(rows),baseline:0})})),null);
+});
