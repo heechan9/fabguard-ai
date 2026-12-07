@@ -41,3 +41,8 @@
 .motion-map .track,.motion-map[data-carrying=true] .guide,.motion-map .guide[data-active=true]{stroke:#83efdc;stroke-width:3}.motion-map .dock{stroke:#799cb2;stroke-width:4}.motion-map .payload{fill:#ffd17d;stroke:#5d4218}.motion-map .safe{fill:#83efdc}.motion-map .block{stroke:#f8a07b;stroke-width:2;opacity:.4}
 #agv-map[data-phase=blocked] .block{opacity:1;stroke-width:4}#agv-map[data-phase=blocked] .payload{fill:#f8a07b}#agv-map[data-phase=wait] .safe{stroke:#eefcf7;stroke-width:4}
 #r02-map[data-carrying=false] .payload{fill:#90b4cc}#r01-map[data-route=waiting] .payload{fill:#90b4cc}
+
+.quick-rule{font-size:1rem;line-height:1.55;border-inline-start:3px solid currentColor;padding:.3rem .7rem;margin:.55rem 0}
+.read-more{margin:.45rem 0 .8rem;max-width:72ch}.read-more summary{min-height:44px;padding:.55rem 0;font-weight:740;cursor:pointer}.read-more p{line-height:1.6}
+.motion-map figcaption{line-height:1.45;margin-block:.2rem}
+@media(max-width:600px){.motion-shortcuts a{flex:1 1 125px;justify-content:center}.quick-rule{line-height:1.55;font-size:1rem}}

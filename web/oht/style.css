@@ -12,3 +12,5 @@
 #oht-beat{font-weight:740;color:var(--accent)}
 html[data-theme=dark]{--bg:#09121e;--panel:#132539;--line:#58758b}
 @media(max-width:600px){#oht-guide text{font-size:26px}}
+
+.oht-read-more{margin:.5rem 0}.oht-read-more summary{cursor:pointer;min-height:44px;padding:.55rem 0;font-weight:740}.transport button{min-height:44px}.lead{max-width:52ch;line-height:1.55}@media(max-width:560px){.transport{display:grid;grid-template-columns:1fr 1fr}.transport #play{grid-column:1/-1}}
