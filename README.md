@@ -59,6 +59,7 @@
 
 - **[TFT](https://fabguard-ai.vercel.app/tft/index.html) · [AFM](https://fabguard-ai.vercel.app/afm/index.html):** main 병합 및 운영 배포 확인. AFM [#266](https://github.com/heechan9/fabguard-ai/pull/266)의 수정 head `1291655` 기준 CI 9종 성공, CodeRabbit 지적(빈 문자열과 숫자 0 구분) 해결. AFM 계산 자체는 변경하지 않았습니다.
 - **통합 출시 후보:** [#273](https://github.com/heechan9/fabguard-ai/pull/273)는 최신 main에 NAND·프로브·LAM·통합 연구실의 변경을 결합한 검증 후보입니다. 2026-12-08 확인 시점에 미병합이며, 이전 개별 PR의 CI를 최종 후보의 검증으로 간주하지 않습니다. 통합 화면은 각 독립 합성 계산 및 별도 공개 집계를 보여주며 서로 다른 코호트·소자를 합산하지 않습니다.
+- **LAM 9600 공개 집계(통합 후보, 운영 미반영):** 장비 센서와 OES 결합은 126장·의도적 이상 20장·검사 15장에서 **9→8건 포착**. 별도 초기 20회 관측 비교는 84장·의도적 이상 11장·검사 10장에서 **4→6건 포착**. 차수 33의 AP는 0.525→0.398로 하락했습니다. 전체 순위 품질·실제 조기경보·수율 개선의 증거가 아니며, 두 코호트 및 합성 실습을 합산하지 않습니다. [고정 공개 보고서](https://github.com/heechan9/fabguard-ai/blob/cc3a5cd2569d49087b3c03d5b6b9ae9d25a21d46/docs/research/LAM9600_OFFLINE_BENCHMARK.md) 기준입니다.
 - **출시 기준:** 최종 후보의 정확한 SHA/트리 및 CI 확인, 미해결 차단 지적 없음, 실제 운영 배포 SHA 일치, 메뉴와 각 연구실 동작의 배포 후 검사, 직전 운영 배포(위 bcb267b) 롤백 경로 확인. 실제 제조·수율·현장 성능의 검증과는 별개입니다.
 
 아래 12월 7일 기록은 당시의 공개 상태를 보존한 스냅샷입니다.
