@@ -9,12 +9,22 @@ export const entries=Object.freeze([
 const loaders={probe:()=>import('../probe/model.mjs'),tft:()=>import('../tft/model.mjs'),afm:()=>import('../afm/model.mjs'),nand:()=>import('../nand/model.mjs'),lam:()=>import('../lam9600/model.mjs')};
 function result(id,state,detail){if(!['descriptive','withheld','unavailable'].includes(state))throw Error('invalid state');return {id,state,detail};}
 const fmt=x=>{if(!Number.isFinite(x))throw Error('missing metric');return x.toFixed(3);};
-export async function runExamples(mode,load=loaders){
+// Bound asynchronous module loading; cannot preempt synchronous computation.
+const DEFAULT_LOAD_MS=5000;
+function boundedLoad(load,ms){
+ if(typeof load!=='function'||!Number.isInteger(ms)||ms<1||ms>30000)throw RangeError('invalid module loader or deadline');
+ let timer;
+ return Promise.race([
+  Promise.resolve().then(load),
+  new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('module load deadline')),ms);})
+ ]).finally(()=>clearTimeout(timer));
+}
+export async function runExamples(mode,load=loaders,loadMs=DEFAULT_LOAD_MS){
  if(!['reference','gap'].includes(mode))throw RangeError('unknown example mode');
  const held=mode==='gap';
  return Promise.all(entries.map(async e=>{
   try{
-   const m=await load[e.id]();
+   const m=await boundedLoad(load[e.id],loadMs);
    switch(e.id){
     case 'probe':{const r=m.audit(m.fixture(held?'contact_unknown':'valid'));if(!Number.isInteger(r.eligible)||r.planned!==5)throw Error('probe contract');return result(e.id,r.state==='reviewable'?'descriptive':'withheld',r.eligible+' / '+r.planned+'점 근거 충족; '+r.withheld+'점 보류');}
     case 'tft':{const r=m.reconstruct(held?0:12,held?2:4).filter(x=>x.gap>0);const ok=r.filter(x=>x.status==='reconstructed');if(r.length!==(held?2:4))throw Error('TFT contract');if(!ok.length)return result(e.id,'withheld','0 / '+r.length+'점 복원; 끝단 보류');const mae=key=>ok.reduce((s,x)=>s+Math.abs(x[key]-x.reference),0)/ok.length;return result(e.id,ok.length===r.length?'descriptive':'withheld',ok.length+' / '+r.length+'점 복원; 선형 MAE '+fmt(mae('linear'))+' nA, PCHIP '+fmt(mae('pchip'))+' nA');}
@@ -26,6 +36,6 @@ export async function runExamples(mode,load=loaders){
   }catch{return result(e.id,'unavailable','이 모듈 결과를 확인할 수 없습니다. 다른 모듈과 별개로 보류합니다.');}
  }));
 }
-export async function recordedEtch(load=loaders.lam){
- try{const m=await load();const a=m.totals(m.experiments.sensor.rows),b=m.totals(m.experiments.early.rows);if(a.n!==126||a.positive!==20||a.k!==15||b.n!==84||b.positive!==11||b.k!==10)throw Error('recorded contract');return {sensor:a,early:b};}catch{return null;}
+export async function recordedEtch(load=loaders.lam,loadMs=DEFAULT_LOAD_MS){
+ try{const m=await boundedLoad(load,loadMs);const a=m.totals(m.experiments.sensor.rows),b=m.totals(m.experiments.early.rows);if(a.n!==126||a.positive!==20||a.k!==15||a.baseline!==9||a.candidate!==8||b.n!==84||b.positive!==11||b.k!==10||b.baseline!==4||b.candidate!==6)throw Error('recorded contract');return {sensor:a,early:b};}catch{return null;}
 }
