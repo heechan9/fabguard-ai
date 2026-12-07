@@ -6,6 +6,12 @@ export function mountOht(scene,{label}={}){
  const floor=box(root,'context-floor',15,.12,8,0,-.08,0,0x8d9dab);
  const rail=box(root,'ceiling-rail',14,.18,.32,0,5.4,0,0x526979);
  for(const x of [-6,0,6])box(root,'ceiling-hanger',.1,1,.1,x,5.95,0,0x8194a5);
+ const guide=new THREE.Group();guide.name='explanatory-travel-guide';root.add(guide);
+ for(let i=0;i<16;i++){
+  const dash=box(guide,'rail-route-dash',.25,.035,.045,PORT_A+.25+i*.50,5.31,.37,0x7af0dc);
+  dash.material.emissive.setHex(0x1d665d);
+ }
+ guide.visible=false;
  const ports=[];
  for(const [id,x]of[['a',PORT_A],['b',PORT_B]]){
   const port=new THREE.Group();port.name=`loadport-${id}`;root.add(port);ports.push(port);
@@ -20,15 +26,15 @@ export function mountOht(scene,{label}={}){
  box(vehicle,'vehicle-body',1.6,.5,1.25,0,5,0,0x438b9c);
  box(vehicle,'vehicle-stripe',1.62,.1,1.26,0,5.05,0,0xe8b662);
  const hoist=box(root,'hoist-gripper',1.1,.12,.9,0,4.7,0,0x344e5c);
- const belts=[-.38,.38].map(z=>box(root,'hoist-belt',.055,1,.055,0,4.8,z,0x344e5c));
+ const belts=[-.38,.38].map(z=>box(root,'hoist-belt',.055,1,.055,0,4.8,z,0x7396a5));
  const carrier=new THREE.Group();carrier.name='synthetic-foup';root.add(carrier);
  box(carrier,'foup-shell',.95,.72,.85,0,0,0,0xe7bd67);
  box(carrier,'foup-door',.79,.57,.05,0,0,.45,0xa9762b);
  box(carrier,'foup-top-handle',.3,.08,.25,0,.4,0,0x6d552b);
  for(const x of [-.43,.43])box(carrier,'foup-rib',.05,.6,.91,x,0,0,0xc99743);
  const beacon=box(vehicle,'delay-beacon',.2,.2,.2,.55,5.12,.72,0x297c65);
- function update(p){vehicle.position.x=p.x;hoist.position.set(p.x,p.hoistY+.48,0);const top=4.8,bottom=p.hoistY+.54;for(const belt of belts){belt.position.x=p.x;belt.position.y=(top+bottom)/2;belt.scale.y=Math.max(.001,top-bottom);}carrier.position.set(p.carrierX,p.carrierY,0);carrier.userData.owner=p.owner;vehicle.userData.phase=p.phase;beacon.material.color.setHex(p.delayed?0xc63f29:0x297c65);}
- function theme(dark){floor.material.color.setHex(dark?0x20313d:0x8d9dab);rail.material.color.setHex(dark?0xa2b3c4:0x526979);}
+ function update(p){guide.visible=p.phase==='travel-loaded';vehicle.position.x=p.x;hoist.position.set(p.x,p.hoistY+.48,0);const top=4.8,bottom=p.hoistY+.54;for(const belt of belts){belt.position.x=p.x;belt.position.y=(top+bottom)/2;belt.scale.y=Math.max(.001,top-bottom);}carrier.position.set(p.carrierX,p.carrierY,0);carrier.userData.owner=p.owner;vehicle.userData.phase=p.phase;beacon.material.color.setHex(p.delayed?0xc63f29:0x297c65);}
+ function theme(dark){floor.material.color.setHex(dark?0x203b4e:0x8d9dab);rail.material.color.setHex(dark?0xbcd0de:0x526979);}
  return{root,vehicle,carrier,hoist,belts,ports,update,theme,dispose(){root.traverse(o=>{o.geometry?.dispose();if(o.material){o.material.map?.dispose();o.material.dispose();}});scene.remove(root);}};
 }
 // Frame rail, transfer path and load ports, including mobile portrait.
