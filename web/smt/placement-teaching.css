@@ -46,3 +46,7 @@
 .read-more{margin:.45rem 0 .8rem;max-width:72ch}.read-more summary{min-height:44px;padding:.55rem 0;font-weight:740;cursor:pointer}.read-more p{line-height:1.6}
 .motion-map figcaption{line-height:1.45;margin-block:.2rem}
 @media(max-width:600px){.motion-shortcuts a{flex:1 1 125px;justify-content:center}.quick-rule{line-height:1.55;font-size:1rem}}
+
+.anatomy-dock{margin:.6rem 0;padding:.65rem .8rem;border:1px solid var(--line,currentColor);border-radius:12px;background:var(--panel);color:var(--text)}
+.anatomy-actions{display:flex;flex-wrap:wrap;gap:.35rem}.anatomy-actions button{min-height:44px;padding:.25rem .6rem;color:inherit}.anatomy-actions [aria-pressed=true]{outline:2px solid currentColor;outline-offset:-3px;font-weight:750}
+.anatomy-dock p{margin:.4rem 0 .1rem;line-height:1.55}

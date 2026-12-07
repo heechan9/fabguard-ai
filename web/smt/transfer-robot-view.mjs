@@ -17,6 +17,7 @@ export function mountTransferRobot(scene,x,{box,cylinder,label}){
  box(carriage,.18,.16,1.5,0,2.88,.64,steel);
  const slide=cylinder(carriage,.055,1,0,2.2,0,dark);
  const gripper=box(carriage,.42,.13,.44,0,1.4,0,accent);
+ gripper.name='anatomy-gripper';
  for(const side of [-1,1])box(gripper,.055,.19,.3,side*.23,-.1,0,dark);
  // R-02 remains visibly separate from the R-01 sort cell even when idle.
  label(root,TRANSFER_NAME,0,3.58,1.35);

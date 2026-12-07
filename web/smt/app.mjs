@@ -33,22 +33,23 @@ function clearPartSelection(){teachingView?.close();const note=$('placement-part
 document.querySelectorAll('[data-placement-part]').forEach(button=>button.addEventListener('click',()=>{if(!placementSceneAvailable){clearPartSelection();return;}const part=button.dataset.placementPart;const station=[3,4].includes(activeStation)?activeStation:3;selectStation(station);insideView=true;updateInterior();focusStation(station);placementDetails.get(station)?.select(part);button.setAttribute('aria-pressed','true');$('placement-part-note').textContent=PARTS[part]+' 선택 · 구조 설명용 강조, 실제 측정값 아님'+(part==='pcb'?' · 기판이 실장기에 들어오면 테두리 표시':'');}));
 const floorAgv=new FloorAgv();
 function selectFloorAgv(){
+ setAnatomyFocus('agv','AGV를 따라가요. 강조된 상자가 자재를 싣는 받침입니다.');
  clearPartSelection();
  $('floor-agv-select').setAttribute('aria-pressed','true');
  stationButtons.forEach(button=>{button.classList.remove('active');button.setAttribute('aria-pressed','false');});
  $('station-info').textContent=AGV_NAME+' · 별도 합성 자재 트레이의 고정 경로 운반·대기·경로 막힘 시연. 실제 주행·회피·안전 검증 아님.';
  $('equipment-reference').hidden=true;$('inside-view').disabled=true;
  $('transfer-robot-select').setAttribute('aria-pressed','false');$('robot-select').setAttribute('aria-pressed','false');
- insideView=false;updateInterior();targetX=0;targetY=.6;targetZ=5.5;
- zoom=stationZoom(18,viewport.clientWidth/Math.max(1,viewport.clientHeight));azimuth=0;elevation=1.15;cameraUpdate();
+ insideView=false;updateInterior();targetX=floorAgv.pose.x;targetY=.6;targetZ=floorAgv.pose.z;
+ zoom=stationZoom(5.8,viewport.clientWidth/Math.max(1,viewport.clientHeight));azimuth=0;elevation=1.15;cameraUpdate();
  $('selected-station-caption').textContent=AGV_NAME+' · 고정 바닥 경로';
 }
 $('floor-agv-select').addEventListener('click',selectFloorAgv);
 $('floor-agv-reset').addEventListener('click',()=>{floorAgv.reset(sim.time);updateUI();draw();});
 $('floor-agv-toggle').addEventListener('click',()=>{floorAgv.running=!floorAgv.running;updateUI();});
-function selectTransferRobot(){selectStation(TRANSFER_STAGE);$('transfer-robot-select').setAttribute('aria-pressed','true');$('station-info').textContent=TRANSFER_NAME+' · '+TRANSFER_SCOPE;$('selected-station-caption').textContent=TRANSFER_NAME+' · 냉각 → 최종 검사';targetX=positions[TRANSFER_STAGE];targetY=1.5;zoom=stationZoom(4.5,viewport.clientWidth/Math.max(1,viewport.clientHeight));azimuth=.35;elevation=.6;cameraUpdate();}
+function selectTransferRobot(){selectStation(TRANSFER_STAGE);setAnatomyFocus('r02','집게가 기판을 들어 최종 검사 쪽으로 옮겨요.');$('transfer-robot-select').setAttribute('aria-pressed','true');$('station-info').textContent=TRANSFER_NAME+' · '+TRANSFER_SCOPE;$('selected-station-caption').textContent=TRANSFER_NAME+' · 냉각 → 최종 검사';targetX=positions[TRANSFER_STAGE];targetY=1.5;zoom=stationZoom(4.5,viewport.clientWidth/Math.max(1,viewport.clientHeight));azimuth=.35;elevation=.6;cameraUpdate();}
 $('transfer-robot-select').addEventListener('click',selectTransferRobot);
-function selectRobot(){selectStation(9);$('robot-select').setAttribute('aria-pressed','true');$('station-info').textContent=ROBOT_NAME+' · '+ROBOT_SCOPE+'. 기판 집기 → 이송 → 정상/불량 위치에 내려놓기. 측정 누락·조건 변경·정비 후 검토 대기는 검토 보류 위치로 이동합니다.';targetX=positions[9];targetY=1.25;zoom=.28;azimuth=.55;elevation=.8;cameraUpdate();}
+function selectRobot(){selectStation(9);setAnatomyFocus('r01','움직이는 집게와 선택한 기판의 분류 경로를 보세요.');$('robot-select').setAttribute('aria-pressed','true');$('station-info').textContent=ROBOT_NAME+' · '+ROBOT_SCOPE+'. 기판 집기 → 이송 → 정상/불량 위치에 내려놓기. 측정 누락·조건 변경·정비 후 검토 대기는 검토 보류 위치로 이동합니다.';targetX=positions[9];targetY=1.25;zoom=.28;azimuth=.55;elevation=.8;cameraUpdate();}
 $('robot-select').addEventListener('click',selectRobot);
 let selected='PCB-001',activeStation=3,followInjected=false,insideView=false;
 const compactView=matchMedia('(max-width: 900px)'),machineLabels=[];
@@ -56,7 +57,7 @@ function updateLabelVisibility(){for(const sprite of machineLabels)sprite.visibl
 compactView.addEventListener('change',updateLabelVisibility);
 const timeText=t=>`${String(Math.floor(t/60)).padStart(2,'0')}:${String(Math.floor(t%60)).padStart(2,'0')}`;
 const stationButtons=STATIONS.map((s,i)=>{const button=document.createElement('button');button.innerHTML=`<small>${String(i+1).padStart(2,'0')}</small>${STATION_TERMS[i].plain}<small>${i===6?'<abbr title="열로 납을 녹여 부품을 연결하는 납땜 공정">리플로우</abbr>':s.name}</small>`;button.addEventListener('click',()=>selectStation(i));$('station-strip').append(button);return button;});
-function selectStation(i,focus=true){clearPartSelection();$('equipment-reference').hidden=false;$('inside-view').disabled=false;$('floor-agv-select').setAttribute('aria-pressed','false');$('transfer-robot-select').setAttribute('aria-pressed','false');$('robot-select').setAttribute('aria-pressed','false');activeStation=i;stationButtons.forEach((b,j)=>{b.classList.toggle('active',i===j);b.setAttribute('aria-pressed',String(i===j));});$('station-info').textContent=`${STATION_TERMS[i].plain} (${STATIONS[i].name}) · ${STATION_TERMS[i].explanation}`;$('selected-station-caption').textContent=`선택한 공정 · ${String(i+1).padStart(2,'0')} ${STATION_TERMS[i].plain}`;showEquipment($('equipment-reference'),i);if(focus){insideView=shouldAutoRevealInterior(i);focusStation(i);updateInterior();}}
+function selectStation(i,focus=true){clearPartSelection();$('equipment-reference').hidden=false;$('inside-view').disabled=false;$('floor-agv-select').setAttribute('aria-pressed','false');$('transfer-robot-select').setAttribute('aria-pressed','false');$('robot-select').setAttribute('aria-pressed','false');activeStation=i;setAnatomyFocus('station',STATION_TERMS[i].plain+' 공정을 확대했어요. 이동하는 기판과 작업 위치를 보세요.');stationButtons.forEach((b,j)=>{b.classList.toggle('active',i===j);b.setAttribute('aria-pressed',String(i===j));});$('station-info').textContent=`${STATION_TERMS[i].plain} (${STATIONS[i].name}) · ${STATION_TERMS[i].explanation}`;$('selected-station-caption').textContent=`선택한 공정 · ${String(i+1).padStart(2,'0')} ${STATION_TERMS[i].plain}`;showEquipment($('equipment-reference'),i);if(focus){insideView=shouldAutoRevealInterior(i);focusStation(i);updateInterior();}}
 selectStation(3,false);
 function arm(fault){sim.arm(fault);followInjected=true;updateUI();}
 document.querySelectorAll('[data-fault]').forEach(b=>b.addEventListener('click',()=>arm(b.dataset.fault)));
@@ -129,7 +130,7 @@ function updateUI(){
 
 // Concept geometry, not manufacturer CAD. No geometry or parameters imply physical validation.
 const viewport=$('viewport'),boardMeshes=new Map(),machines=[],heads=[];
-let renderer,scene,camera,selectionRing;const widths=STATIONS.map((_,i)=>i===6?4.4:i===0||i===10?1.7:i===5||i===7||i===9?1.45:2.25),positions=[];
+let renderer,scene,camera,selectionRing,anatomyOutline;let anatomyFocus='overview';const widths=STATIONS.map((_,i)=>i===6?4.4:i===0||i===10?1.7:i===5||i===7||i===9?1.45:2.25),positions=[];
 let offset=0;for(let i=0;i<widths.length;i++){positions.push(offset+widths[i]/2);offset+=widths[i]+.65;}for(let i=0;i<positions.length;i++)positions[i]-=offset/2;
 let targetX=0,targetY=.6,targetZ=0;
 function focusStation(i){
@@ -175,7 +176,7 @@ function makeBoard(b){const group=new THREE.Group();group.userData.boardId=b.id;
 function cameraUpdate(){updateLabelVisibility();if(!camera)return;const aspect=viewport.clientWidth/Math.max(1,viewport.clientHeight),distance=overviewDistance(aspect)*zoom;camera.position.set(targetX+Math.sin(azimuth)*Math.cos(elevation)*distance,targetY+Math.sin(elevation)*distance,targetZ+Math.cos(azimuth)*Math.cos(elevation)*distance);camera.lookAt(targetX,targetY,targetZ);camera.aspect=aspect;camera.updateProjectionMatrix();}
 function resize(){if(!renderer)return;renderer.setSize(viewport.clientWidth,viewport.clientHeight);cameraUpdate();}
 try{
- scene=new THREE.Scene();scene.background=new THREE.Color(0x091018);scene.fog=new THREE.Fog(0x091018,65,130);camera=new THREE.PerspectiveCamera(42,1,.1,180);
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x10253a);scene.fog=new THREE.Fog(0x10253a,65,130);camera=new THREE.PerspectiveCamera(42,1,.1,180);
  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;viewport.prepend(renderer.domElement);
  scene.add(new THREE.HemisphereLight(0xe4f1ff,0x41545b,1.8));const sun=new THREE.DirectionalLight(0xfff4e3,2.2);sun.position.set(-12,23,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-24,right:24,top:15,bottom:-15,far:70});sun.shadow.bias=-.001;sun.shadow.radius=3;scene.add(sun);const fill=new THREE.DirectionalLight(0x82bfc9,.9);fill.position.set(8,10,-12);scene.add(fill);
  const ground=box(scene,90,.08,50,0,-.2,0,0x17222b);ground.material.roughness=.92;ground.receiveShadow=true;
@@ -189,7 +190,7 @@ try{
  floorAgvView=mountFloorAgv(scene,{box,cylinder,label});
  for(let i=0;i<10;i++){const x=(positions[i]+widths[i]/2+positions[i+1]-widths[i+1]/2)/2;box(scene,.65,.08,1.2,x,.94,0,color.dark);}
  selectionRing=new THREE.Mesh(new THREE.RingGeometry(.52,.58,32),new THREE.MeshBasicMaterial({color:0x39d6c4,side:THREE.DoubleSide,transparent:true,opacity:.85}));selectionRing.rotation.x=-Math.PI/2;scene.add(selectionRing);
- new ResizeObserver(resize).observe(viewport);resize();focusStation(3);
+ new ResizeObserver(resize).observe(viewport);resize();
  placementSceneAvailable=placementDetails.has(3)&&placementDetails.has(4);
 }catch(error){$('view-error').hidden=false;console.error('3D initialization failed',error);}
 teachingView=mountTeachingView({
@@ -203,7 +204,30 @@ document.querySelectorAll('[data-placement-part]').forEach(button=>{button.disab
 
 function updateInterior(){for(const m of machines)m.userData.cover.visible=!(insideView&&m.userData.station===activeStation);$('inside-view').setAttribute('aria-pressed',String(insideView));$('inside-note').hidden=!insideView;updateLabelVisibility();}
 $('inside-view').addEventListener('click',()=>{teachingView.close();insideView=!insideView;focusStation(activeStation);updateInterior();});
-$('camera-reset').addEventListener('click',()=>{clearPartSelection();insideView=false;updateInterior();targetX=0;targetY=.6;targetZ=0;azimuth=.55;elevation=.78;zoom=1;cameraUpdate();});$('top-view').addEventListener('click',()=>{teachingView.close();azimuth=0;elevation=1.53;cameraUpdate();});
+function anatomyOverview(){
+ setAnatomyFocus('overview','먼저 기판이 지나가는 전체 라인을 보세요. 공정을 고르면 확대합니다.');
+ for(const id of ['floor-agv-select','transfer-robot-select','robot-select'])$(id).setAttribute('aria-pressed','false');
+ clearPartSelection();insideView=false;updateInterior();targetX=0;targetY=.6;targetZ=0;azimuth=.55;elevation=.78;zoom=1;cameraUpdate();
+}
+$('camera-reset').addEventListener('click',anatomyOverview);
+function setAnatomyFocus(key,note){
+ anatomyFocus=key;const display=$('anatomy-note');
+ if(!display)return;
+ display.dataset.view=key;
+ display.textContent=renderer?note:(key==='overview'?'3D가 안 열리면 노즐·운반 도해에서 같은 움직임을 볼 수 있어요.':'이 브라우저는 3D를 열지 못했어요. 아래 동작 도해를 보세요.');
+ for(const b of document.querySelectorAll('[data-anatomy]'))b.setAttribute('aria-pressed',String(b.dataset.anatomy===key));
+}
+function anatomyMounter(){
+ selectStation(activeStation===4?4:3);
+ setAnatomyFocus('mounter','노즐과 레일이 어떻게 맞물리는지 단계별로 살펴보세요.');
+ if(!renderer){location.hash='assembly-experience';return;}
+ $('teaching-assembly').click();
+}
+for(const b of document.querySelectorAll('[data-anatomy]'))b.addEventListener('click',()=>{
+ const key=b.dataset.anatomy;
+ ({overview:anatomyOverview,mounter:anatomyMounter,agv:selectFloorAgv,r02:selectTransferRobot,r01:selectRobot})[key]();
+ if(!renderer&&['agv','r02','r01'].includes(key))location.hash=key+'-map';
+});$('top-view').addEventListener('click',()=>{teachingView.close();azimuth=0;elevation=1.53;cameraUpdate();});
 viewport.addEventListener('wheel',event=>{event.preventDefault();zoom=clampZoom(zoom*Math.exp(event.deltaY*.001));cameraUpdate();},{passive:false});
 viewport.addEventListener('pointerdown',event=>{pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});viewport.setPointerCapture(event.pointerId);tapGuard.down(event.pointerId);if(pointers.size===2){const [a,b]=[...pointers.values()];pinchDistance=Math.hypot(a.x-b.x,a.y-b.y);}});
 viewport.addEventListener('pointermove',event=>{if(!pointers.has(event.pointerId))return;const prev=pointers.get(event.pointerId),dx=event.clientX-prev.x,dy=event.clientY-prev.y;tapGuard.move(event.pointerId,dx,dy);pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});if(pointers.size===2){const[a,b]=[...pointers.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(d>0&&pinchDistance>0)zoom=clampZoom(zoom*pinchDistance/d);pinchDistance=d;}else if(pointers.size===1){azimuth-=dx*.006;elevation=Math.max(-.15,Math.min(1.53,elevation+dy*.006));}cameraUpdate();});
@@ -212,6 +236,30 @@ $('placement-clear').addEventListener('click',clearPartSelection);
 function pointerEnd(event){const clicked=tapGuard.end(event.pointerId);pointers.delete(event.pointerId);pinchDistance=0;if(clicked&&renderer&&!teachingView.active){const rect=viewport.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1),camera);const hits=ray.intersectObjects([...boardMeshes.values()],true);if(hits.length){let obj=hits[0].object;while(obj&&!obj.userData.boardId)obj=obj.parent;if(obj){clearPartSelection();selected=obj.userData.boardId;updateUI();}}else{if(floorAgvView&&ray.intersectObject(floorAgvView.root,true).length){selectFloorAgv();return;}if(transferRobot&&ray.intersectObject(transferRobot.root,true).length){selectTransferRobot();return;}if(robotCell&&ray.intersectObject(robotCell.root,true).length){selectRobot();return;}const m=ray.intersectObjects(machines,true);if(m.length){let obj=m[0].object;while(obj&&obj.userData.station===undefined)obj=obj.parent;if(obj)selectStation(obj.userData.station);}}}}
 viewport.addEventListener('pointerup',pointerEnd);viewport.addEventListener('pointercancel',event=>{tapGuard.end(event.pointerId,true);pointers.delete(event.pointerId);pinchDistance=0;});
 viewport.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','-'].includes(event.key))return;event.preventDefault();if(event.key==='ArrowLeft')azimuth-=.1;if(event.key==='ArrowRight')azimuth+=.1;if(event.key==='ArrowUp')elevation=Math.min(1.53,elevation+.1);if(event.key==='ArrowDown')elevation=Math.max(-.15,elevation-.1);if(event.key==='+')zoom=clampZoom(zoom/1.2);if(event.key==='-')zoom=clampZoom(zoom*1.2);cameraUpdate();});
+
+function paintAnatomyHighlight(source){
+ if(anatomyOutline)anatomyOutline.visible=false;
+ if(teachingView?.active||introBusy||anatomyFocus==='overview')return;
+ let target;
+ if(anatomyFocus==='agv'){
+  target=floorAgvView?.root.getObjectByName('synthetic-material-tray');
+  const p=floorAgv.pose;
+  targetX=p.x;targetZ=p.z;cameraUpdate();
+ }else if(anatomyFocus==='r02') target=transferRobot?.root.getObjectByName('anatomy-gripper');
+ else if(anatomyFocus==='r01') target=robotCell?.root.getObjectByName('anatomy-gripper');
+ else if(anatomyFocus==='mounter')target=heads.find(({stage})=>stage===activeStation)?.head;
+ else if(anatomyFocus==='station'){
+  const group=machines[activeStation];
+  const board=source.boards.find(b=>b.id===selected&&b.stage===activeStation&&!b.done)??source.boards.find(b=>b.stage===activeStation&&!b.done);
+  target=group?.userData.scan??heads.find(({stage})=>stage===activeStation)?.head??(board&&boardMeshes.get(board.id)?.userData.pcb)??group?.userData.lamp;
+ }
+ if(!target)return;
+ target.updateWorldMatrix(true,true);
+ if(!anatomyOutline){anatomyOutline=new THREE.BoxHelper(target,0x88ffe3);anatomyOutline.material.depthTest=false;anatomyOutline.renderOrder=5;scene.add(anatomyOutline);}
+ anatomyOutline.setFromObject(target);
+ anatomyOutline.visible=true;
+}
+
 function draw(source=sim,paint=true){if(!renderer||!scene)return;const transferBoard=activeTransferBoard(source.boards);for(const b of source.boards){const mesh=boardMeshes.get(b.id)||makeBoard(b),stage=Math.max(0,Math.min(10,b.stage));const from=positions[stage]-widths[stage]/2-.24,to=positions[stage]+widths[stage]/2+.24;mesh.position.set(b.done?positions[10]+1.3:from+(to-from)*b.progress,1.11,b.done?((Number(b.id.slice(-3))-1)%6)*.15:0);const transfer=b===transferBoard?transferPose(b):null;if(transfer?.position){const p=transfer.position;mesh.position.set(positions[TRANSFER_STAGE]+p.x,p.y,p.z);}const pose=robotPose(b);if(pose.position){const stack=pose.phase==='내려놓기 완료'?(Number(b.id.slice(-3))-1)*.025:0;mesh.position.set(positions[9]+pose.position.x,pose.position.y+stack,pose.position.z);}
  mesh.visible=!b.done||b.id===selected;const placed=placementPose(b).placed;mesh.userData.chips.forEach((chip,index)=>{chip.visible=index<placed;});const a=assess(b);mesh.userData.pcb.material.color.setHex(a.level==='danger'?color.red:a.level==='warn'?color.amber:0x287c63);if(b.id===selected){selectionRing.position.set(mesh.position.x,1.2,mesh.position.z);}}
  for(let i=0;i<machines.length;i++){const group=machines[i],hasFault=source.boards.some(b=>b.stage===i&&assess(b).level!=='normal');group.userData.lamp.material.color.setHex(hasFault?color.amber:color.mint);if(group.userData.scan)group.userData.scan.position.y=1.2+.2*(1+Math.sin(source.time*4));}
@@ -220,6 +268,7 @@ function draw(source=sim,paint=true){if(!renderer||!scene)return;const transferB
  floorAgvView?.update(floorAgv.pose);
  for(const {head,stage} of heads){const board=source.boards.find(b=>b.stage===stage),pose=placementPose(board);head.position.set(board?(-widths[stage]/2-.24+(widths[stage]+.48)*board.progress)+pose.x:0,pose.y,pose.z);}for(const [stage,detail] of placementDetails){const board=source.boards.find(b=>b.stage===stage);detail.update(board,board?-widths[stage]/2-.24+(widths[stage]+.48)*board.progress:0);}
  if(paint){
+  paintAnatomyHighlight(source);
   if(teachingView?.active)teachingView.render(renderer,performance.now());
   else renderer.render(scene,camera);
  }

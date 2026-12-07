@@ -8,6 +8,7 @@ export function mountRobotCell(scene,x,{box,cylinder,label}){
  const joint=cylinder(root,.14,.25,shoulder.x,shoulder.y,shoulder.z,0xe8aa4e);
  const links=[0,1].map(()=>cylinder(root,.095,1,0,1,0,0xe4ecef));
  const gripper=box(root,.36,.18,.38,0,1.9,0,0xe8aa4e);
+ gripper.name='anatomy-gripper';
  for(const side of [-1,1])box(gripper,.055,.22,.34,side*.19,-.12,0,0x344e5c);
  const palettes={ok:0x43b998,ng:0xd75948,review:0xe8aa4e},trays={},routes={};
  for(const [key,d] of Object.entries(DESTINATIONS)){
