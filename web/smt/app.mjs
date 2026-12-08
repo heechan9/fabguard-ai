@@ -290,7 +290,7 @@ if(document.modelContext?.registerTool){const lifecycle=new AbortController();ad
 // The introduction uses its own seeded run and camera. Restore the live view on every exit.
 let introBoardIds;
 mountIntro({scene,positions,available:()=>Boolean(renderer&&scene&&machines.length===11),
- begin(){clearPartSelection();introBoardIds=new Set(boardMeshes.keys());introBusy=true;selectionRing.visible=false;},
+ begin(){clearPartSelection();introBoardIds=new Set(boardMeshes.keys());introBusy=true;selectionRing.visible=false;if(anatomyOutline)anatomyOutline.visible=false;},
  update(sample,station){
   const ids=new Set(sample.boards.map(b=>b.id));
   for(const [id,mesh] of boardMeshes)if(!ids.has(id))mesh.visible=false;

@@ -250,6 +250,7 @@ export function mountTeachingView({stations, currentStation, angles, restoreAngl
     }
     mode = value;
     exploded = mode === 'assembly' && showExploded;
+    lastShadowPose = null;
     const field = FIELDS[mode];
     steps.hidden = mode !== 'assembly';
     const compare = mode === 'compare';
