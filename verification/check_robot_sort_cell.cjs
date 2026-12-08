@@ -19,7 +19,13 @@ const output=process.env.FABGUARD_UI_OUTPUT;fs.mkdirSync(output,{recursive:true}
   assert.equal(await page.locator('.robot-cell-info a[href="/secom/#distribution-evidence"]').count(),1);
   const d=await page.evaluate(()=>({w:innerWidth,doc:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('body *')].map(e=>({tag:e.tagName,id:e.id,cls:e.className,left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right,scroll:e.scrollWidth,client:e.clientWidth})).filter(e=>e.right>innerWidth+1||e.left< -1).slice(0,30)}));assert.ok(d.doc<=width,JSON.stringify(d));
   fs.writeFileSync(path.join(output,'checkpoint.txt'),'initial screenshot '+width);await capture(page.locator('#viewport'),width+'-robot-initial.png');fs.writeFileSync(path.join(output,'checkpoint.txt'),'initial captured '+width);
-  await page.locator('#robot-select').press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.tagName),'A');
+  // The newly added guide is a keyboard stop; the existing evidence link must remain next.
+  await page.locator('#robot-select').press('Tab');
+  const guide=page.locator('.robot-cell-info .read-more > summary');
+  assert.equal(await guide.evaluate(el=>el===document.activeElement),true);
+  await guide.press('Enter');assert.equal(await guide.evaluate(el=>el.parentElement.open),true);
+  await guide.press('Enter');assert.equal(await guide.evaluate(el=>el.parentElement.open),false);
+  await guide.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')),'/robot/');
   await page.locator('[data-fault=paste]').press('Enter');await page.locator('#speed').selectOption('4');await page.locator('#play').press('Enter');
   fs.writeFileSync(path.join(output,'checkpoint.txt'),'advancing to pick '+width);await advance(9100);fs.writeFileSync(path.join(output,'checkpoint.txt'),'pick '+width+' '+await page.locator('#robot-phase').innerText());await page.locator('#board-select').selectOption('PCB-001');assert.match(await page.locator('#robot-phase').innerText(),/집기/);
   await page.locator('#play').press('Enter');await page.locator('#speed').selectOption('1');

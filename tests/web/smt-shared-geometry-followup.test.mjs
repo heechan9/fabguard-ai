@@ -35,11 +35,12 @@ function snapshot(gap, translation, viewportWidth) {
     let targetX=0,targetY=0,targetZ=0,insideView=false,azimuth,elevation,zoom;
     let robotCell,transferRobot,floorAgvView;
     const scene={}, cylinder=undefined,label=undefined,color={};
-    const boxes=[], mounts={}, cameraSamples=[], agvFrames=[], boardWorldSamples={};
+    const boxes=[], mounts={}, cameraSamples=[], agvFrames=[], anatomySelections=[], boardWorldSamples={};
     const viewport={clientWidth:viewportWidth,clientHeight:600}, stationButtons=[];
     const floorAgv=new FloorAgv();
     function cameraUpdate(){cameraSamples.push({x:targetX,y:targetY,z:targetZ,zoom});}
     const $=()=>({setAttribute(){}}),clearPartSelection=()=>{},updateInterior=()=>{};
+    function setAnatomyFocus(key){anatomySelections.push(key);}
     const mountRobotCell=(_,x)=>{mounts.sort=x;};
     const mountTransferRobot=(_,x)=>{mounts.transfer=x;};
     const mountFloorAgv=()=>({update(pose){agvFrames.push({x:pose.x,z:pose.z});}});
@@ -59,7 +60,7 @@ function snapshot(gap, translation, viewportWidth) {
       }
     }
     for(const when of [0,12,16,24]){floorAgv.update(when);${agvFrame}}
-    ({positions,boxes,mounts,cameraSamples,boardWorldSamples,agvFrames});
+    ({positions,boxes,mounts,cameraSamples,boardWorldSamples,agvFrames,anatomySelections});
   `;
   return runInNewContext(scoped, {gap,translation,viewportWidth,STATIONS,stationZoom,TRANSFER_STAGE,
     activeTransferBoard,transferPose,robotPose,FloorAgv,AGV_NAME: 'synthetic-floor'});
@@ -79,6 +80,7 @@ function expectedLeft(index, gap, translation) {
 for (const [gap, origin, vw] of [[.65,0,1366],[.2,-3.25,390],[1.7,4.8,360]]) {
   test(`SMT station-bound sinks use one layout: gap=${gap}, offset=${origin}, viewport=${vw}`, () => {
     const got=snapshot(gap,origin,vw);
+    assert.deepEqual(Array.from(got.anatomySelections),['agv'],'AGV still selects the intended anatomy view');
     for(let i=0;i<widths.length;i++){
       const left=expectedLeft(i,gap,origin);
       const cx=left+widths[i]/2;
