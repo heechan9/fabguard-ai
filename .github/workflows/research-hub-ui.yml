@@ -5,6 +5,7 @@ on:
       - 'web/research-hub/**'
       - 'web/index.html'
       - 'web/site-shell.mjs'
+      - 'web/sitewide-command.css'
       - 'web/tft/**'
       - 'web/afm/**'
       - 'web/nand/**'
