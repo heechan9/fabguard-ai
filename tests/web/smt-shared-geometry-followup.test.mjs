@@ -24,7 +24,7 @@ function snapshot(gap, translation, viewportWidth) {
   const layout = extract('const widths=', 'let targetX=');
   const gapToken = 'offset+=widths[i]+.65;';
   assert.equal(layout.split(gapToken).length, 2, 'update the injection seam if layout changes');
-  const floorFocus = extract('function selectFloorAgv(){', "\n$('floor-agv-select').addEventListener");
+  const floorFocus = extract('function selectFloorAgv(follow=false){', "\n$('floor-agv-select').addEventListener");
   const camera = extract('function focusStation(i){', '\nlet azimuth=');
   const mounts = extract(' robotCell=mountRobotCell(scene,', '\n selectionRing=new THREE.Mesh');
   const boardWorld = extract('const transferBoard=activeTransferBoard(source.boards);', '\n mesh.visible');
@@ -50,6 +50,7 @@ function snapshot(gap, translation, viewportWidth) {
     ${mounts}
     for(let i=0;i<widths.length;i++)focusStation(i);
     selectFloorAgv();
+    selectFloorAgv(true);
     const normalBoards=STATIONS.map((_,stage)=>({id:'plain-'+stage,stage,progress:.2,aoi:null}));
     const cases = [...normalBoards, {id:'cooled',stage:TRANSFER_STAGE,progress:.5,aoi:null},
                    {id:'sorted',stage:9,progress:.5,aoi:'NG'}, {id:'PCB-005',stage:10,progress:1,done:true,aoi:null}];
@@ -80,7 +81,7 @@ function expectedLeft(index, gap, translation) {
 for (const [gap, origin, vw] of [[.65,0,1366],[.2,-3.25,390],[1.7,4.8,360]]) {
   test(`SMT station-bound sinks use one layout: gap=${gap}, offset=${origin}, viewport=${vw}`, () => {
     const got=snapshot(gap,origin,vw);
-    assert.deepEqual(Array.from(got.anatomySelections),['agv'],'AGV still selects the intended anatomy view');
+    assert.deepEqual(Array.from(got.anatomySelections),['agv-route','agv'],'AGV route and follow use distinct anatomy views');
     for(let i=0;i<widths.length;i++){
       const left=expectedLeft(i,gap,origin);
       const cx=left+widths[i]/2;
@@ -103,6 +104,8 @@ for (const [gap, origin, vw] of [[.65,0,1366],[.2,-3.25,390],[1.7,4.8,360]]) {
     equal(got.boardWorldSamples.sorted.x,sort,'sort carried PCB local x');
     equal(got.boardWorldSamples.sorted.z,-1.4,'sort carried PCB local z');
     equal(got.boardWorldSamples['PCB-005'].x,expectedLeft(10,gap,origin)+widths[10]/2+1.3,'finished PCB exit');
+    equal(got.cameraSamples.at(-2).x,0,'independent AGV route camera global x');
+    equal(got.cameraSamples.at(-2).z,5.5,'independent AGV route camera global z');
     // Follow mode targets the first trolley pose, independent of SMT layout translation.
     equal(got.cameraSamples.at(-1).x,-8,'independent AGV camera start x');
     equal(got.cameraSamples.at(-1).z,4,'independent AGV camera start z');
