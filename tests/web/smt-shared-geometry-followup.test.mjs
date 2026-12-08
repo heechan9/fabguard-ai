@@ -103,8 +103,9 @@ for (const [gap, origin, vw] of [[.65,0,1366],[.2,-3.25,390],[1.7,4.8,360]]) {
     equal(got.boardWorldSamples.sorted.x,sort,'sort carried PCB local x');
     equal(got.boardWorldSamples.sorted.z,-1.4,'sort carried PCB local z');
     equal(got.boardWorldSamples['PCB-005'].x,expectedLeft(10,gap,origin)+widths[10]/2+1.3,'finished PCB exit');
-    equal(got.cameraSamples.at(-1).x,0,'independent AGV camera global x');
-    equal(got.cameraSamples.at(-1).z,5.5,'independent AGV camera global z');
+    // Follow mode targets the first trolley pose, independent of SMT layout translation.
+    equal(got.cameraSamples.at(-1).x,-8,'independent AGV camera start x');
+    equal(got.cameraSamples.at(-1).z,4,'independent AGV camera start z');
     [[-8,4],[8,7],[8,7],[-4,7]].forEach(([x,z],i)=>{
       equal(got.agvFrames[i].x,x,`independent AGV pose ${i} x`);
       equal(got.agvFrames[i].z,z,`independent AGV pose ${i} z`);
