@@ -11,6 +11,7 @@
 <!-- primary-navigation -->
 <p align="center">
   <a href="https://fabguard-ai.vercel.app/"><strong>🌐 웹 데모 보기 →</strong></a> ·
+  <a href="https://fabguard-ai.vercel.app/research-hub/index.html"><strong>통합 연구실</strong></a> ·
   <a href="https://fabguard-ai.vercel.app/smt/">SMT 3D 실험실</a> ·
   <a href="https://fabguard-ai.vercel.app/secom/">반도체 분석</a> ·
   <a href="https://fabguard-ai.vercel.app/tft/index.html">TFT 합성 곡선 연구실</a> ·
@@ -53,14 +54,19 @@
 
 ---
 
-## 통합 연구실 안정화 · 2026-12-08 확인
+## 통합 연구실과 3D 데모 · 2026-12-08 운영 반영
 
-**12월 8일 운영 확인 기준:** [`bcb267b`](https://github.com/heechan9/fabguard-ai/commit/bcb267b42e349beb6fa4aae66e6ed3c4b6a6b3c8)와 [Vercel 운영 배포](https://vercel.com/heechan9/fabguard-ai/8tmnXdF8fsBdogB56zdcdWuwFcp8)의 SHA 일치 및 READY 메타데이터를 확인했습니다. 운영 브라우저 실기기 검증은 별도입니다.
+[통합 연구 대시보드](https://fabguard-ai.vercel.app/research-hub/index.html)에서 **예제 묶음 → 독립 예제 실행**을 눌러 보세요. 기준 예제와 근거 누락·악화 예제를 바꿔 보며, 기록이 부족할 때 어떤 결과를 보류하는지 확인할 수 있습니다.
 
-- **[TFT](https://fabguard-ai.vercel.app/tft/index.html) · [AFM](https://fabguard-ai.vercel.app/afm/index.html):** main 병합 및 운영 배포 확인. AFM [#266](https://github.com/heechan9/fabguard-ai/pull/266)의 수정 head `1291655` 기준 CI 9종 성공, CodeRabbit 지적(빈 문자열과 숫자 0 구분) 해결. AFM 계산 자체는 변경하지 않았습니다.
-- **통합 출시 후보:** [#273](https://github.com/heechan9/fabguard-ai/pull/273)는 최신 main에 NAND·프로브·LAM·통합 연구실의 변경을 결합한 검증 후보입니다. 2026-12-08 확인 시점에 미병합이며, 이전 개별 PR의 CI를 최종 후보의 검증으로 간주하지 않습니다. 통합 화면은 각 독립 합성 계산 및 별도 공개 집계를 보여주며 서로 다른 코호트·소자를 합산하지 않습니다.
-- **LAM 9600 공개 집계(통합 후보, 운영 미반영):** 장비 센서와 OES 결합은 126장·의도적 이상 20장·검사 15장에서 **9→8건 포착**. 별도 초기 20회 관측 비교는 84장·의도적 이상 11장·검사 10장에서 **4→6건 포착**. 차수 33의 AP는 0.525→0.398로 하락했습니다. 전체 순위 품질·실제 조기경보·수율 개선의 증거가 아니며, 두 코호트 및 합성 실습을 합산하지 않습니다. [고정 공개 보고서](https://github.com/heechan9/fabguard-ai/blob/cc3a5cd2569d49087b3c03d5b6b9ae9d25a21d46/docs/research/LAM9600_OFFLINE_BENCHMARK.md) 기준입니다.
-- **출시 기준:** 최종 후보의 정확한 SHA/트리 및 CI 확인, 미해결 차단 지적 없음, 실제 운영 배포 SHA 일치, 메뉴와 각 연구실 동작의 배포 후 검사, 직전 운영 배포(위 bcb267b) 롤백 경로 확인. 롤백은 실행하지 않았습니다. 실제 제조·수율·현장 성능의 검증과는 별개입니다.
+| 웹 데모 | 무엇을 볼 수 있나요? |
+|---|---|
+| [TFT](https://fabguard-ai.vercel.app/tft/index.html) · [AFM](https://fabguard-ai.vercel.app/afm/index.html) | 가상 TFT 곡선의 결측 복원과 가상 표면 스캔 차이 비교 |
+| [프로브스테이션](https://fabguard-ai.vercel.app/probe/index.html) · [3D NAND](https://fabguard-ai.vercel.app/nand/index.html) · [LAM 9600](https://fabguard-ai.vercel.app/lam9600/index.html) | 가상 측정 기록과 채널홀 형상 검토, 별도 공개 식각 집계 |
+| [SMT 3D](https://fabguard-ai.vercel.app/smt/index.html) · [OHT 이송](https://fabguard-ai.vercel.app/oht/) | 실장기 내부 부품과 작동 순서, 천장 이송 장치의 이동 과정. 모든 장비의 내부 분해도가 구현된 것은 아닙니다. |
+
+- **배포·검증:** [#275](https://github.com/heechan9/fabguard-ai/pull/275)로 병합한 통합 웹데모는 [`e68c837`](https://github.com/heechan9/fabguard-ai/commit/e68c8379dbda362f1e94640f21221d14102f55ca) 기준 운영 주소 연결을 확인했습니다. 운영 주소 8개가 응답했고 Chrome에서 대시보드의 합성 예제 두 묶음을 실행했습니다. 병합 전 후보 `fa0b128`에서는 [GitHub Actions 11종](https://github.com/heechan9/fabguard-ai/pull/275/checks)이 통과했습니다. Android 실기기 손동작은 미검증입니다. 이전 정상 배포 [`bcb267b`](https://github.com/heechan9/fabguard-ai/commit/bcb267b42e349beb6fa4aae66e6ed3c4b6a6b3c8)는 롤백 기준이며, 롤백은 실행하지 않았습니다.
+- **LAM 9600 공개 오프라인 집계:** 장비 센서에 OES를 더한 비교는 126장·의도적 이상 20장·검사 15장에서 **9→8건 포착**. 별도 초기 20회 관측 비교는 84장·의도적 이상 11장·검사 10장에서 **4→6건 포착**했지만, 차수 33의 평균 정밀도(AP)는 **0.525→0.398**로 하락했습니다. [고정 공개 보고서](https://github.com/heechan9/fabguard-ai/blob/cc3a5cd2569d49087b3c03d5b6b9ae9d25a21d46/docs/research/LAM9600_OFFLINE_BENCHMARK.md)
+- **범위:** 각 연구실은 독립적인 합성 실습 또는 별도 공개 집계입니다. 서로 다른 소자·웨이퍼의 결과를 합산하지 않습니다. 실제 생산 불량 판정·조기경보·수율 개선·장비 제어 또는 SECOM 성능 개선의 증거가 아닙니다.
 
 아래 12월 7일 기록은 당시의 공개 상태를 보존한 스냅샷입니다.
 
@@ -111,7 +117,7 @@
 | **3 · 우선점검 목록** | 현장의 점검 여력에 맞춰 상위 5%·10%·20% 등 먼저 볼 범위를 제시합니다. | 생산 건별 점수와 우선 확인 변수 |
 | **4 · 엔지니어 검토** | AI가 원인이나 조치를 확정하지 않고 실제 설비·공정 이력과 대조하도록 넘깁니다. | 재검사·설비점검·기록 여부를 사람이 결정 |
 
-### 프로젝트 상태
+### 이전 프로젝트 상태 기록 · 2026-12-05
 
 **2026-12-05 공개판 확인** · GitHub `main`의 확인 시점 커밋 [`a527fc5`](https://github.com/heechan9/fabguard-ai/commit/a527fc5b54dca99955efa19e99c74995ab024c14).
 
