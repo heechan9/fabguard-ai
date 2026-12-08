@@ -22,7 +22,7 @@
 </p>
 <!-- /primary-navigation -->
 
-**파일 찾기:** [전체 문서 지도](docs/README.md) · [웹 코드 안내](web/README.md) · [결과 자료 목록](results/README.md)
+**파일 찾기:** [전체 문서 지도](docs/README.md) · [웹 코드 안내](web/README.md) · [결과 자료 목록](results/README.md) · [Windows 연구 검증 요약](docs/research/windows-research-summary-20261208.md)
 
 <div align="center">
 
