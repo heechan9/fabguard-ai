@@ -146,14 +146,18 @@ export function buildTeachingModel(station, feederCount) {
     }
   }
 
-  function pose(mode, progress, focus = 'all') {
+  function pose(mode, progress, focus = 'all', exploded = false) {
     groups.workpiece.visible=mode!=='assembly';
     for(const mesh of frontGuideParts) mesh.visible=!(focus==='nozzle' && mode!=='assembly');
     STEPS.forEach(([id, , , offset], index) => {
       const group = groups[id];
       const joined = index === 0 ? 1 : THREE.MathUtils.clamp(progress-index+1,0,1);
-      group.visible = mode === 'assembly' ? joined > 0 : id !== 'cover';
-      group.position.set(...offset).multiplyScalar(mode === 'assembly' ? 1-joined : 0);
+      const spread = exploded ? {
+        base:[0,0,0], feeder:[-.85,.18,1.05], rail:[-.48,.90,-.48],
+        nozzle:[.88,.49,.36], cover:[.22,1.48,-.42]
+      }[id] : offset;
+      group.visible = mode === 'assembly' ? exploded || joined > 0 : id !== 'cover';
+      group.position.set(...spread).multiplyScalar(mode === 'assembly' ? 1-joined : 0);
     });
   }
   function dispose() {
@@ -176,12 +180,21 @@ export function mountTeachingView({stations, currentStation, angles, restoreAngl
   const insideNote = byId('inside-note');
   let insideWasHidden = true, studio, lastShadowPose;
   let mode = 'normal', scene, illustration, camera, origin, stationIndex, step = 0;
-  let focus = 'all', activeHighlight = -1;
+  let focus = 'all', activeHighlight = -1, exploded = false;
   let progress = 0, from = 0, started = 0, duration = 0;
   modeInput.disabled = !available;
   const shortcut=byId('teaching-cutaway'), focusControl=byId('teaching-focus');
   shortcut.disabled=!available;
   shortcut.addEventListener('click',()=>{settings.open=true;modeInput.value='cutaway';open('cutaway');});
+  const assemblyShortcut=byId('teaching-assembly');
+  if (assemblyShortcut) {
+    assemblyShortcut.disabled=!available;
+    assemblyShortcut.addEventListener('click',()=>{
+      settings.open=true;
+      modeInput.value='assembly';
+      open('assembly', true);
+    });
+  }
   focusControl.addEventListener('change',()=>{focus=focusControl.value;});
   byId('teaching-unavailable').hidden = available;
   for (const [index, [,label]] of STEPS.entries()) stepInput.add(new Option((index+1)+' · '+label, String(index)));
@@ -220,7 +233,7 @@ export function mountTeachingView({stations, currentStation, angles, restoreAngl
     activeHighlight=step;
     illustration.style('assembly',step);
   }
-  function open(value) {
+  function open(value, showExploded = false) {
     if (value === 'normal') return close();
     if (!available || (!Object.hasOwn(FIELDS,value) && !['assembly','cutaway','compare'].includes(value))) return;
     if (mode === 'normal') {
@@ -236,6 +249,8 @@ export function mountTeachingView({stations, currentStation, angles, restoreAngl
       origin = angles();
     }
     mode = value;
+    exploded = mode === 'assembly' && showExploded;
+    lastShadowPose = null;
     const field = FIELDS[mode];
     steps.hidden = mode !== 'assembly';
     const compare = mode === 'compare';
@@ -269,7 +284,7 @@ export function mountTeachingView({stations, currentStation, angles, restoreAngl
       caption.textContent=stationName+' · 기구 절개 모형 · 예시 기판';
       illustration.style(mode,0);
     } else {
-      caption.textContent = stationName+' · 단계별 조립 모형';
+      caption.textContent = stationName+' · '+(exploded?'분해도에서 시작 · 아래 단계로 조립':'단계별 조립 모형');
       chooseStep(0,false);
     }
   }
@@ -288,7 +303,7 @@ export function mountTeachingView({stations, currentStation, angles, restoreAngl
       }
     // The default WebGL framebuffer can be discarded after composition or a resize.
     // Present the active illustration on each visible animation frame, as the live scene does.
-    illustration.pose(mode, progress, focus);
+    illustration.pose(mode, progress, focus, exploded);
     const shadowPose=mode==='assembly' ? progress : focus==='nozzle' ? 'spindle-cut' : 'open';
     if(shadowPose!==lastShadowPose){studio.refresh();lastShadowPose=shadowPose;}
     if(mode==='assembly' && progress!==step){
@@ -298,7 +313,7 @@ export function mountTeachingView({stations, currentStation, angles, restoreAngl
     const yaw = .40 + azimuth-origin.azimuth;
     const pitch = THREE.MathUtils.clamp(.35+elevation-origin.elevation,-.2,1.52);
     const targets={
-      all:[0,mode==='assembly'?1.45:1.22,.10,mode==='assembly'?2.03:1.88],
+      all:[0,exploded?1.77:mode==='assembly'?1.45:1.22,.10,exploded?2.66:mode==='assembly'?2.03:1.88],
       nozzle:[0,1.79,0,.56], rail:[0,2.05,.09,1.24], feeder:[0,.9,1.07,1.06]
     };
     const [x,height,z,radius]=targets[mode==='assembly'?'all':focus];

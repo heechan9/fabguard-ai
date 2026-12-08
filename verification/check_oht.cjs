@@ -7,7 +7,7 @@ const width=Number(process.env.FABGUARD_UI_WIDTH||1366),checks=[];
  const browser=await chromium.launch({executablePath:process.env.FABGUARD_BROWSER_PATH||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  try{
   for(const theme of ['silver','dark']){
-   const page=await browser.newPage({viewport:{width,height:1000},reducedMotion:'reduce'}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+   const page=await browser.newPage({viewport:{width,height:1000},reducedMotion:'no-preference'}),errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.goto(base);await page.evaluate(value=>localStorage.setItem('fabguard-theme',value),theme);await page.clock.install();
    await page.goto(`${base}/oht/`);await page.waitForSelector('#viewport canvas');await page.clock.runFor(100);
    assert.equal(await page.locator('#view-error').isVisible(),false);assert.equal(await page.locator('html').getAttribute('data-theme'),theme);assert.equal(await page.locator('#status').getAttribute('data-phase'),'approach');
@@ -27,6 +27,20 @@ const width=Number(process.env.FABGUARD_UI_WIDTH||1366),checks=[];
    await page.evaluate(()=>document.querySelector('#viewport canvas').dispatchEvent(new Event('webglcontextlost',{cancelable:true})));assert.equal(await page.locator('#view-error').isVisible(),true);await page.locator('#play').click();await page.clock.runFor(1000);assert.ok(Number(await page.locator('#clock').textContent())>0);await page.locator('#reset').click();
    assert.deepEqual(errors,[]);checks.push({width,theme,status:'passed'});await page.close();
   }
+  const reduced=await browser.newPage({viewport:{width,height:1000},reducedMotion:'reduce'}),reducedErrors=[];
+  reduced.on('pageerror',error=>reducedErrors.push(error.message));
+  await reduced.clock.install();
+  await reduced.goto(`${base}/oht/`);
+  const phase=()=>reduced.locator('#status').getAttribute('data-phase');
+  const time=()=>reduced.locator('#clock').textContent();
+  const step=reduced.locator('#play');
+  assert.equal(await phase(),'approach');assert.equal(await time(),'0.0');
+  await step.press('Enter');
+  assert.equal(await phase(),'stop-a');const stepped=await time();assert.ok(Number(stepped)>0);
+  await reduced.clock.runFor(2000);assert.equal(await time(),stepped);
+  await reduced.locator('#replay').press('Enter');assert.equal(await phase(),'approach');
+  await reduced.clock.runFor(2000);assert.equal(await time(),'0.0');
+  assert.deepEqual(reducedErrors,[]);checks.push({width,reducedMotionPhaseStepping:'passed'});await reduced.close();
   const fallback=await browser.newPage(),fallbackErrors=[];fallback.on('pageerror',e=>fallbackErrors.push(e.message));await fallback.route('**/smt/vendor/three.module.js',route=>route.abort());await fallback.goto(`${base}/oht/`);await fallback.waitForSelector('#view-error:not([hidden])');await fallback.locator('#play').click();await fallback.waitForFunction(()=>Number(document.querySelector('#clock').textContent)>0);await fallback.locator('#reset').click();assert.equal(await fallback.locator('#clock').textContent(),'0.0');assert.deepEqual(fallbackErrors,[]);checks.push({fallback:'passed'});await fallback.close();
   const stalled=await browser.newPage(),stalledErrors=[];stalled.on('pageerror',e=>stalledErrors.push(e.message));let release;const intercepted=new Promise(resolve=>{release=resolve;});await stalled.route('**/smt/vendor/three.module.js',route=>release(route));await stalled.goto(`${base}/oht/`,{waitUntil:'commit'});const held=await intercepted;await stalled.locator('#play').click();await stalled.waitForFunction(()=>Number(document.querySelector('#clock').textContent)>0);await stalled.locator('#reset').click();assert.equal(await stalled.locator('#clock').textContent(),'0.0');await held.abort();await stalled.waitForSelector('#view-error:not([hidden])');assert.deepEqual(stalledErrors,[]);checks.push({stalledImportTextControls:'passed'});await stalled.close();
  }finally{await browser.close();fs.writeFileSync(path.join(output,`checks-${width}.json`),JSON.stringify(checks,null,2));}

@@ -32,31 +32,33 @@ let placementSceneAvailable=false,teachingView=null;
 function clearPartSelection(){teachingView?.close();const note=$('placement-part-note');if(note)note.textContent=placementSceneAvailable?'강조 없음 · 부품을 고르면 내부를 확대합니다. 실제 측정값이 아닙니다.':'3D 화면을 사용할 수 없어 부품 강조가 비활성화됐습니다. 공정 선택과 시뮬레이션은 사용할 수 있습니다.';for(const detail of placementDetails.values())detail.select(null);document.querySelectorAll('[data-placement-part]').forEach(b=>b.setAttribute('aria-pressed','false'));}
 document.querySelectorAll('[data-placement-part]').forEach(button=>button.addEventListener('click',()=>{if(!placementSceneAvailable){clearPartSelection();return;}const part=button.dataset.placementPart;const station=[3,4].includes(activeStation)?activeStation:3;selectStation(station);insideView=true;updateInterior();focusStation(station);placementDetails.get(station)?.select(part);button.setAttribute('aria-pressed','true');$('placement-part-note').textContent=PARTS[part]+' 선택 · 구조 설명용 강조, 실제 측정값 아님'+(part==='pcb'?' · 기판이 실장기에 들어오면 테두리 표시':'');}));
 const floorAgv=new FloorAgv();
-function selectFloorAgv(){
+function selectFloorAgv(follow=false){
+ setAnatomyFocus(follow?'agv':'agv-route',follow?'AGV를 따라가요. 강조된 상자가 자재를 싣는 받침입니다.':'자재 운반의 전체 경로를 봐요. 가까이 보려면 AGV 따라가기를 누르세요.');
  clearPartSelection();
  $('floor-agv-select').setAttribute('aria-pressed','true');
  stationButtons.forEach(button=>{button.classList.remove('active');button.setAttribute('aria-pressed','false');});
  $('station-info').textContent=AGV_NAME+' · 별도 합성 자재 트레이의 고정 경로 운반·대기·경로 막힘 시연. 실제 주행·회피·안전 검증 아님.';
  $('equipment-reference').hidden=true;$('inside-view').disabled=true;
  $('transfer-robot-select').setAttribute('aria-pressed','false');$('robot-select').setAttribute('aria-pressed','false');
- insideView=false;updateInterior();targetX=0;targetY=.6;targetZ=5.5;
- zoom=stationZoom(18,viewport.clientWidth/Math.max(1,viewport.clientHeight));azimuth=0;elevation=1.15;cameraUpdate();
+ insideView=false;updateInterior();targetX=follow?floorAgv.pose.x:0;targetY=.6;targetZ=follow?floorAgv.pose.z:5.5;
+ zoom=stationZoom(follow?5.8:18,viewport.clientWidth/Math.max(1,viewport.clientHeight));azimuth=0;elevation=1.15;cameraUpdate();
  $('selected-station-caption').textContent=AGV_NAME+' · 고정 바닥 경로';
 }
-$('floor-agv-select').addEventListener('click',selectFloorAgv);
+$('floor-agv-select').addEventListener('click',()=>selectFloorAgv());
 $('floor-agv-reset').addEventListener('click',()=>{floorAgv.reset(sim.time);updateUI();draw();});
 $('floor-agv-toggle').addEventListener('click',()=>{floorAgv.running=!floorAgv.running;updateUI();});
-function selectTransferRobot(){selectStation(TRANSFER_STAGE);$('transfer-robot-select').setAttribute('aria-pressed','true');$('station-info').textContent=TRANSFER_NAME+' · '+TRANSFER_SCOPE;$('selected-station-caption').textContent=TRANSFER_NAME+' · 냉각 → 최종 검사';targetX=positions[TRANSFER_STAGE];targetY=1.5;zoom=stationZoom(4.5,viewport.clientWidth/Math.max(1,viewport.clientHeight));azimuth=.35;elevation=.6;cameraUpdate();}
+function selectTransferRobot(){selectStation(TRANSFER_STAGE);setAnatomyFocus('r02','집게가 기판을 들어 최종 검사 쪽으로 옮겨요.');$('transfer-robot-select').setAttribute('aria-pressed','true');$('station-info').textContent=TRANSFER_NAME+' · '+TRANSFER_SCOPE;$('selected-station-caption').textContent=TRANSFER_NAME+' · 냉각 → 최종 검사';targetX=positions[TRANSFER_STAGE];targetY=1.5;zoom=stationZoom(4.5,viewport.clientWidth/Math.max(1,viewport.clientHeight));azimuth=.35;elevation=.6;cameraUpdate();}
 $('transfer-robot-select').addEventListener('click',selectTransferRobot);
-function selectRobot(){selectStation(9);$('robot-select').setAttribute('aria-pressed','true');$('station-info').textContent=ROBOT_NAME+' · '+ROBOT_SCOPE+'. 기판 집기 → 이송 → 정상/불량 위치에 내려놓기. 측정 누락·조건 변경·정비 후 검토 대기는 검토 보류 위치로 이동합니다.';targetX=positions[9];targetY=1.25;zoom=.28;azimuth=.55;elevation=.8;cameraUpdate();}
+function selectRobot(){selectStation(9);setAnatomyFocus('r01','움직이는 집게와 선택한 기판의 분류 경로를 보세요.');$('robot-select').setAttribute('aria-pressed','true');$('station-info').textContent=ROBOT_NAME+' · '+ROBOT_SCOPE+'. 기판 집기 → 이송 → 정상/불량 위치에 내려놓기. 측정 누락·조건 변경·정비 후 검토 대기는 검토 보류 위치로 이동합니다.';targetX=positions[9];targetY=1.25;zoom=.28;azimuth=.55;elevation=.8;cameraUpdate();}
 $('robot-select').addEventListener('click',selectRobot);
 let selected='PCB-001',activeStation=3,followInjected=false,insideView=false;
 const compactView=matchMedia('(max-width: 900px)'),machineLabels=[];
 function updateLabelVisibility(){for(const sprite of machineLabels)sprite.visible=!compactView.matches&&!insideView&&zoom>=.45;}
 compactView.addEventListener('change',updateLabelVisibility);
 const timeText=t=>`${String(Math.floor(t/60)).padStart(2,'0')}:${String(Math.floor(t%60)).padStart(2,'0')}`;
-const stationButtons=STATIONS.map((s,i)=>{const button=document.createElement('button');button.innerHTML=`<small>${String(i+1).padStart(2,'0')}</small>${STATION_TERMS[i].plain}<small>${i===6?'<abbr title="열로 납을 녹여 부품을 연결하는 납땜 공정">리플로우</abbr>':s.name}</small>`;button.addEventListener('click',()=>selectStation(i));$('station-strip').append(button);return button;});
-function selectStation(i,focus=true){clearPartSelection();$('equipment-reference').hidden=false;$('inside-view').disabled=false;$('floor-agv-select').setAttribute('aria-pressed','false');$('transfer-robot-select').setAttribute('aria-pressed','false');$('robot-select').setAttribute('aria-pressed','false');activeStation=i;stationButtons.forEach((b,j)=>{b.classList.toggle('active',i===j);b.setAttribute('aria-pressed',String(i===j));});$('station-info').textContent=`${STATION_TERMS[i].plain} (${STATIONS[i].name}) · ${STATION_TERMS[i].explanation}`;$('selected-station-caption').textContent=`선택한 공정 · ${String(i+1).padStart(2,'0')} ${STATION_TERMS[i].plain}`;showEquipment($('equipment-reference'),i);if(focus){insideView=shouldAutoRevealInterior(i);focusStation(i);updateInterior();}}
+const anatomyStationSelect=$('anatomy-station');
+const stationButtons=STATIONS.map((s,i)=>{const button=document.createElement('button');button.innerHTML=`<small>${String(i+1).padStart(2,'0')}</small>${STATION_TERMS[i].plain}<small>${i===6?'<abbr title="열로 납을 녹여 부품을 연결하는 납땜 공정">리플로우</abbr>':s.name}</small>`;button.addEventListener('click',()=>selectStation(i));$('station-strip').append(button);anatomyStationSelect.add(new Option(`${i+1}. ${STATION_TERMS[i].plain}`,String(i)));return button;});
+function selectStation(i,focus=true){clearPartSelection();$('equipment-reference').hidden=false;$('inside-view').disabled=false;$('floor-agv-select').setAttribute('aria-pressed','false');$('transfer-robot-select').setAttribute('aria-pressed','false');$('robot-select').setAttribute('aria-pressed','false');activeStation=i;if(focus)setAnatomyFocus('station',STATION_TERMS[i].plain+' 공정을 확대했어요. 이동하는 기판과 작업 위치를 보세요.');stationButtons.forEach((b,j)=>{b.classList.toggle('active',i===j);b.setAttribute('aria-pressed',String(i===j));});$('station-info').textContent=`${STATION_TERMS[i].plain} (${STATIONS[i].name}) · ${STATION_TERMS[i].explanation}`;$('selected-station-caption').textContent=`선택한 공정 · ${String(i+1).padStart(2,'0')} ${STATION_TERMS[i].plain}`;showEquipment($('equipment-reference'),i);if(focus){insideView=shouldAutoRevealInterior(i);focusStation(i);updateInterior();}}
 selectStation(3,false);
 function arm(fault){sim.arm(fault);followInjected=true;updateUI();}
 document.querySelectorAll('[data-fault]').forEach(b=>b.addEventListener('click',()=>arm(b.dataset.fault)));
@@ -72,6 +74,24 @@ $('board-select').addEventListener('change',e=>{clearPartSelection();selected=e.
 $('export').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(sim.snapshot(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='fabguard-smt-synthetic-run.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 $('export-review').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(manufacturingEvents(sim.snapshot()),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='fabguard-smt-manufacturing-events.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 let prevOptions='',prevHistory='',prevEvidence='',prevLotMission='';
+
+// Render explanatory diagrams from the live model, never from independent timers.
+function updateMotionMaps(agv,transfer,sort){
+ if(!$('agv-map'))return;
+ const at=(id,x,y)=>$(id).setAttribute('transform','translate('+x.toFixed(2)+' '+y.toFixed(2)+')');
+ $('agv-map').dataset.phase=agv.phase;
+ at('agv-dot',62+(agv.x+8)*18.5,42+(agv.z-4)*49/3);
+ $('r02-map').dataset.carrying=String(transfer.carrying);
+ const p=transfer.position;
+ at('r02-dot',p?210+p.x*139:76,p?84-(p.y-1.11)*72:84);
+ const route=sort.route||'waiting';
+ $('r01-map').dataset.route=route;
+ for(const path of $('r01-map').querySelectorAll('[data-sort]'))path.dataset.active=String(path.dataset.sort===route);
+ const travel=sort.position?Math.min(1,Math.abs(sort.position.z)/2.8):0;
+ const target={ok:58,ng:23,review:94}[route]??58;
+ at('r01-dot',62+289*travel,58+(target-58)*Math.max(0,(travel-.51)/.49));
+}
+
 function updateUI(){
  const lots=lotMissionSummary(sim.boards),lotKey=JSON.stringify([lots,lotId(sim.boards.findIndex(b=>b.id===selected))]);
  if(lotKey!==prevLotMission){const states={ng:'가상 NG',hold:'HOLD 포함 · 근거 필요',review:'검토 필요',complete:'4장 완료',running:'진행 중'};const focused=document.activeElement?.dataset?.lotIndex;
@@ -101,7 +121,7 @@ function updateUI(){
  const transferring=activeTransferBoard(sim.boards);$('transfer-robot-active').textContent=transferring?'지금 이송하는 기판 · '+transferring.id+' · '+transferPose(transferring).phase:'지금 이송하는 기판 · 없음 · '+transferRobotPose(sim.boards,sim.time).phase;
  $('transfer-robot-phase').textContent='선택한 기판 · '+b.id+' · '+transferPose(b).phase;
  const moving=sim.boards.find(board=>board.stage===9);$('robot-active').textContent=moving?'지금 이송하는 기판 · '+moving.id:'지금 이송하는 기판 · 없음';
- const pose=robotPose(b);$('robot-phase').textContent='선택한 기판 · '+ROBOT_NAME+' · '+b.id+' · '+pose.phase+(pose.route?' → '+DESTINATIONS[pose.route].label:'');
+ const pose=robotPose(b);updateMotionMaps(agv,transferRobotPose(sim.boards,sim.time),pose);$('robot-phase').textContent='선택한 기판 · '+ROBOT_NAME+' · '+b.id+' · '+pose.phase+(pose.route?' → '+DESTINATIONS[pose.route].label:'');
  const historyKey=b.id+':'+b.history.length;if(prevHistory!==historyKey){$('history').replaceChildren(...b.history.slice().reverse().map(h=>{const li=document.createElement('li'),t=document.createElement('time'),s=document.createElement('span');t.textContent=timeText(h.time);s.textContent=h.stage<STATION_TERMS.length?`${STATION_TERMS[h.stage].plain} (${STATIONS[h.stage].name})${plainCopy(h.text.slice(STATIONS[h.stage].name.length))}`:h.text;li.append(t,s);return li;}));prevHistory=historyKey;}
  const done=sim.boards.length===12&&sim.boards.every(b=>b.done);$('play').textContent=done?'실험 완료':sim.running?'일시정지':'계속 실행';$('play').disabled=done||sim.emergencyStopped;$('export-review').disabled=!done;$('run-status').textContent=sim.emergencyStopped?'합성 E-stop · 정지 잠금':done?'기판 12개 완료':sim.running?'시뮬레이션 실행 중':'일시정지';$('run-dot').style.background=sim.running?'#1d9b7a':'#94a5ac';$('clock').textContent=timeText(sim.time);
  $('completed').textContent=sim.boards.filter(b=>b.done).length;$('ng-count').textContent=sim.boards.filter(b=>b.aoi==='NG').length;$('review-count').textContent=sim.boards.filter(b=>holdReasons(b).length>0).length;
@@ -111,7 +131,7 @@ function updateUI(){
 
 // Concept geometry, not manufacturer CAD. No geometry or parameters imply physical validation.
 const viewport=$('viewport'),boardMeshes=new Map(),machines=[],heads=[];
-let renderer,scene,camera,selectionRing;const widths=STATIONS.map((_,i)=>i===6?4.4:i===0||i===10?1.7:i===5||i===7||i===9?1.45:2.25),positions=[];
+let renderer,scene,camera,selectionRing,anatomyOutline;let anatomyFocus='overview';const widths=STATIONS.map((_,i)=>i===6?4.4:i===0||i===10?1.7:i===5||i===7||i===9?1.45:2.25),positions=[];
 let offset=0;for(let i=0;i<widths.length;i++){positions.push(offset+widths[i]/2);offset+=widths[i]+.65;}for(let i=0;i<positions.length;i++)positions[i]-=offset/2;
 let targetX=0,targetY=.6,targetZ=0;
 function focusStation(i){
@@ -120,7 +140,7 @@ function focusStation(i){
  targetZ=placementInterior?.2:0;targetX=positions[i];targetY=placementInterior?1.1:1.4;azimuth=.35;elevation=.55;
  zoom=stationZoom(widths[i],viewport.clientWidth/Math.max(1,viewport.clientHeight))*(placementInterior?1.05:insideView?.65:1);cameraUpdate();
 }
-let azimuth=.55,elevation=.78,zoom=1,pinchDistance=0;const pointers=new Map(),tapGuard=new TapGuard();
+let azimuth=.55,elevation=.78,zoom=1,pinchDistance=0,pinchAngle=null;const pointers=new Map(),tapGuard=new TapGuard();
 const color={shell:0xe4ecef,dark:0x344e5c,rail:0x5a7481,mint:0x43b998,amber:0xe8aa4e,red:0xd75948};
 function box(parent,w,h,d,x,y,z,c,opacity=1){const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c,roughness:opacity<1?.18:.52,metalness:opacity<1?.05:.28,transparent:opacity<1,opacity,depthWrite:opacity===1}));mesh.position.set(x,y,z);mesh.castShadow=opacity===1;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
 function cylinder(parent,radius,height,x,y,z,c){const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,height,12),new THREE.MeshStandardMaterial({color:c,roughness:.5}));mesh.position.set(x,y,z);parent.add(mesh);return mesh;}
@@ -157,7 +177,7 @@ function makeBoard(b){const group=new THREE.Group();group.userData.boardId=b.id;
 function cameraUpdate(){updateLabelVisibility();if(!camera)return;const aspect=viewport.clientWidth/Math.max(1,viewport.clientHeight),distance=overviewDistance(aspect)*zoom;camera.position.set(targetX+Math.sin(azimuth)*Math.cos(elevation)*distance,targetY+Math.sin(elevation)*distance,targetZ+Math.cos(azimuth)*Math.cos(elevation)*distance);camera.lookAt(targetX,targetY,targetZ);camera.aspect=aspect;camera.updateProjectionMatrix();}
 function resize(){if(!renderer)return;renderer.setSize(viewport.clientWidth,viewport.clientHeight);cameraUpdate();}
 try{
- scene=new THREE.Scene();scene.background=new THREE.Color(0x091018);scene.fog=new THREE.Fog(0x091018,65,130);camera=new THREE.PerspectiveCamera(42,1,.1,180);
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x10253a);scene.fog=new THREE.Fog(0x10253a,65,130);camera=new THREE.PerspectiveCamera(42,1,.1,180);
  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;viewport.prepend(renderer.domElement);
  scene.add(new THREE.HemisphereLight(0xe4f1ff,0x41545b,1.8));const sun=new THREE.DirectionalLight(0xfff4e3,2.2);sun.position.set(-12,23,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-24,right:24,top:15,bottom:-15,far:70});sun.shadow.bias=-.001;sun.shadow.radius=3;scene.add(sun);const fill=new THREE.DirectionalLight(0x82bfc9,.9);fill.position.set(8,10,-12);scene.add(fill);
  const ground=box(scene,90,.08,50,0,-.2,0,0x17222b);ground.material.roughness=.92;ground.receiveShadow=true;
@@ -171,7 +191,7 @@ try{
  floorAgvView=mountFloorAgv(scene,{box,cylinder,label});
  for(let i=0;i<10;i++){const x=(positions[i]+widths[i]/2+positions[i+1]-widths[i+1]/2)/2;box(scene,.65,.08,1.2,x,.94,0,color.dark);}
  selectionRing=new THREE.Mesh(new THREE.RingGeometry(.52,.58,32),new THREE.MeshBasicMaterial({color:0x39d6c4,side:THREE.DoubleSide,transparent:true,opacity:.85}));selectionRing.rotation.x=-Math.PI/2;scene.add(selectionRing);
- new ResizeObserver(resize).observe(viewport);resize();focusStation(3);
+ new ResizeObserver(resize).observe(viewport);resize();
  placementSceneAvailable=placementDetails.has(3)&&placementDetails.has(4);
 }catch(error){$('view-error').hidden=false;console.error('3D initialization failed',error);}
 teachingView=mountTeachingView({
@@ -185,15 +205,64 @@ document.querySelectorAll('[data-placement-part]').forEach(button=>{button.disab
 
 function updateInterior(){for(const m of machines)m.userData.cover.visible=!(insideView&&m.userData.station===activeStation);$('inside-view').setAttribute('aria-pressed',String(insideView));$('inside-note').hidden=!insideView;updateLabelVisibility();}
 $('inside-view').addEventListener('click',()=>{teachingView.close();insideView=!insideView;focusStation(activeStation);updateInterior();});
-$('camera-reset').addEventListener('click',()=>{clearPartSelection();insideView=false;updateInterior();targetX=0;targetY=.6;targetZ=0;azimuth=.55;elevation=.78;zoom=1;cameraUpdate();});$('top-view').addEventListener('click',()=>{teachingView.close();azimuth=0;elevation=1.53;cameraUpdate();});
+function anatomyOverview(){
+ setAnatomyFocus('overview','먼저 기판이 지나가는 전체 라인을 보세요. 공정을 고르면 확대합니다.');
+ for(const id of ['floor-agv-select','transfer-robot-select','robot-select'])$(id).setAttribute('aria-pressed','false');
+ clearPartSelection();insideView=false;updateInterior();targetX=0;targetY=.6;targetZ=0;azimuth=.55;elevation=.78;zoom=1;cameraUpdate();
+}
+$('camera-reset').addEventListener('click',anatomyOverview);
+function setAnatomyFocus(key,note){
+ anatomyFocus=key;const display=$('anatomy-note');
+ if(!display)return;
+ display.dataset.view=key;
+ anatomyStationSelect.value=key==='station'||key==='mounter'?String(activeStation):'';
+ display.textContent=renderer?note:(key==='overview'?'3D가 안 열리면 노즐·운반 도해에서 같은 움직임을 볼 수 있어요.':key==='station'?STATION_TERMS[activeStation].explanation+' (3D 미지원)':'이 브라우저는 3D를 열지 못했어요. 아래 동작 도해를 보세요.');
+ for(const b of document.querySelectorAll('[data-anatomy]'))b.setAttribute('aria-pressed',String(b.dataset.anatomy===key));
+}
+function anatomyMounter(){
+ selectStation(activeStation===4?4:3);
+ setAnatomyFocus('mounter','노즐과 레일이 어떻게 맞물리는지 단계별로 살펴보세요.');
+ if(!renderer){location.hash='assembly-experience';return;}
+ $('teaching-assembly').click();
+}
+for(const b of document.querySelectorAll('[data-anatomy]'))b.addEventListener('click',()=>{
+ const key=b.dataset.anatomy;
+ ({overview:anatomyOverview,mounter:anatomyMounter,agv:()=>selectFloorAgv(true),r02:selectTransferRobot,r01:selectRobot})[key]();
+ if(!renderer&&['agv','r02','r01'].includes(key))location.hash=key+'-map';
+});
+anatomyStationSelect.addEventListener('change',()=>{teachingView.close();if(anatomyStationSelect.value==='')anatomyOverview();else selectStation(Number(anatomyStationSelect.value));});
+$('top-view').addEventListener('click',()=>{teachingView.close();azimuth=0;elevation=1.53;cameraUpdate();});
 viewport.addEventListener('wheel',event=>{event.preventDefault();zoom=clampZoom(zoom*Math.exp(event.deltaY*.001));cameraUpdate();},{passive:false});
-viewport.addEventListener('pointerdown',event=>{pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});viewport.setPointerCapture(event.pointerId);tapGuard.down(event.pointerId);if(pointers.size===2){const [a,b]=[...pointers.values()];pinchDistance=Math.hypot(a.x-b.x,a.y-b.y);}});
-viewport.addEventListener('pointermove',event=>{if(!pointers.has(event.pointerId))return;const prev=pointers.get(event.pointerId),dx=event.clientX-prev.x,dy=event.clientY-prev.y;tapGuard.move(event.pointerId,dx,dy);pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});if(pointers.size===2){const[a,b]=[...pointers.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(d>0&&pinchDistance>0)zoom=clampZoom(zoom*pinchDistance/d);pinchDistance=d;}else if(pointers.size===1){azimuth-=dx*.006;elevation=Math.max(-.15,Math.min(1.53,elevation+dy*.006));}cameraUpdate();});
+viewport.addEventListener('pointerdown',event=>{pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});viewport.setPointerCapture(event.pointerId);tapGuard.down(event.pointerId);if(pointers.size===2){const [a,b]=[...pointers.values()];pinchDistance=Math.hypot(a.x-b.x,a.y-b.y);pinchAngle=Math.atan2(b.y-a.y,b.x-a.x);}});
+viewport.addEventListener('pointermove',event=>{if(!pointers.has(event.pointerId))return;const prev=pointers.get(event.pointerId),dx=event.clientX-prev.x,dy=event.clientY-prev.y;tapGuard.move(event.pointerId,dx,dy);pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});if(pointers.size===2){const[a,b]=[...pointers.values()],d=Math.hypot(a.x-b.x,a.y-b.y);const angle=Math.atan2(b.y-a.y,b.x-a.x);if(d>=12&&pinchDistance>=12){zoom=clampZoom(zoom*pinchDistance/d);if(pinchAngle!==null){const delta=angle-pinchAngle;azimuth-=Math.atan2(Math.sin(delta),Math.cos(delta));}}pinchDistance=d;pinchAngle=angle;}else if(pointers.size===1){azimuth-=dx*.006;elevation=Math.max(-.15,Math.min(1.53,elevation+dy*.006));}cameraUpdate();});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(teachingView?.active)teachingView.close();else clearPartSelection();}});
 $('placement-clear').addEventListener('click',clearPartSelection);
-function pointerEnd(event){const clicked=tapGuard.end(event.pointerId);pointers.delete(event.pointerId);pinchDistance=0;if(clicked&&renderer&&!teachingView.active){const rect=viewport.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1),camera);const hits=ray.intersectObjects([...boardMeshes.values()],true);if(hits.length){let obj=hits[0].object;while(obj&&!obj.userData.boardId)obj=obj.parent;if(obj){clearPartSelection();selected=obj.userData.boardId;updateUI();}}else{if(floorAgvView&&ray.intersectObject(floorAgvView.root,true).length){selectFloorAgv();return;}if(transferRobot&&ray.intersectObject(transferRobot.root,true).length){selectTransferRobot();return;}if(robotCell&&ray.intersectObject(robotCell.root,true).length){selectRobot();return;}const m=ray.intersectObjects(machines,true);if(m.length){let obj=m[0].object;while(obj&&obj.userData.station===undefined)obj=obj.parent;if(obj)selectStation(obj.userData.station);}}}}
-viewport.addEventListener('pointerup',pointerEnd);viewport.addEventListener('pointercancel',event=>{tapGuard.end(event.pointerId,true);pointers.delete(event.pointerId);pinchDistance=0;});
+function pointerEnd(event){const clicked=tapGuard.end(event.pointerId);pointers.delete(event.pointerId);pinchDistance=0;pinchAngle=null;if(clicked&&renderer&&!teachingView.active){const rect=viewport.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1),camera);const hits=ray.intersectObjects([...boardMeshes.values()],true);if(hits.length){let obj=hits[0].object;while(obj&&!obj.userData.boardId)obj=obj.parent;if(obj){clearPartSelection();selected=obj.userData.boardId;updateUI();}}else{if(floorAgvView&&ray.intersectObject(floorAgvView.root,true).length){selectFloorAgv(true);return;}if(transferRobot&&ray.intersectObject(transferRobot.root,true).length){selectTransferRobot();return;}if(robotCell&&ray.intersectObject(robotCell.root,true).length){selectRobot();return;}const m=ray.intersectObjects(machines,true);if(m.length){let obj=m[0].object;while(obj&&obj.userData.station===undefined)obj=obj.parent;if(obj)selectStation(obj.userData.station);}}}}
+viewport.addEventListener('pointerup',pointerEnd);viewport.addEventListener('pointercancel',event=>{tapGuard.end(event.pointerId,true);pointers.delete(event.pointerId);pinchDistance=0;pinchAngle=null;});
 viewport.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','-'].includes(event.key))return;event.preventDefault();if(event.key==='ArrowLeft')azimuth-=.1;if(event.key==='ArrowRight')azimuth+=.1;if(event.key==='ArrowUp')elevation=Math.min(1.53,elevation+.1);if(event.key==='ArrowDown')elevation=Math.max(-.15,elevation-.1);if(event.key==='+')zoom=clampZoom(zoom/1.2);if(event.key==='-')zoom=clampZoom(zoom*1.2);cameraUpdate();});
+
+function paintAnatomyHighlight(source){
+ if(anatomyOutline)anatomyOutline.visible=false;
+ if(teachingView?.active||introBusy||anatomyFocus==='overview')return;
+ let target;
+ if(anatomyFocus==='agv'||anatomyFocus==='agv-route'){
+  target=floorAgvView?.root.getObjectByName('synthetic-material-tray');
+  if(anatomyFocus==='agv'){const p=floorAgv.pose;targetX=p.x;targetZ=p.z;cameraUpdate();}
+ }else if(anatomyFocus==='r02') target=transferRobot?.root.getObjectByName('anatomy-gripper');
+ else if(anatomyFocus==='r01') target=robotCell?.root.getObjectByName('anatomy-gripper');
+ else if(anatomyFocus==='mounter')target=heads.find(({stage})=>stage===activeStation)?.head;
+ else if(anatomyFocus==='station'){
+  const group=machines[activeStation];
+  const board=source.boards.find(b=>b.id===selected&&b.stage===activeStation&&!b.done)??source.boards.find(b=>b.stage===activeStation&&!b.done);
+  target=group?.userData.scan??heads.find(({stage})=>stage===activeStation)?.head??(board&&boardMeshes.get(board.id)?.userData.pcb)??group?.userData.lamp;
+ }
+ if(!target)return;
+ target.updateWorldMatrix(true,true);
+ if(!anatomyOutline){anatomyOutline=new THREE.BoxHelper(target,0x88ffe3);anatomyOutline.material.depthTest=false;anatomyOutline.renderOrder=5;scene.add(anatomyOutline);}
+ anatomyOutline.setFromObject(target);
+ anatomyOutline.visible=true;
+}
+
 function draw(source=sim,paint=true){if(!renderer||!scene)return;const transferBoard=activeTransferBoard(source.boards);for(const b of source.boards){const mesh=boardMeshes.get(b.id)||makeBoard(b),stage=Math.max(0,Math.min(10,b.stage));const from=positions[stage]-widths[stage]/2-.24,to=positions[stage]+widths[stage]/2+.24;mesh.position.set(b.done?positions[10]+1.3:from+(to-from)*b.progress,1.11,b.done?((Number(b.id.slice(-3))-1)%6)*.15:0);const transfer=b===transferBoard?transferPose(b):null;if(transfer?.position){const p=transfer.position;mesh.position.set(positions[TRANSFER_STAGE]+p.x,p.y,p.z);}const pose=robotPose(b);if(pose.position){const stack=pose.phase==='내려놓기 완료'?(Number(b.id.slice(-3))-1)*.025:0;mesh.position.set(positions[9]+pose.position.x,pose.position.y+stack,pose.position.z);}
  mesh.visible=!b.done||b.id===selected;const placed=placementPose(b).placed;mesh.userData.chips.forEach((chip,index)=>{chip.visible=index<placed;});const a=assess(b);mesh.userData.pcb.material.color.setHex(a.level==='danger'?color.red:a.level==='warn'?color.amber:0x287c63);if(b.id===selected){selectionRing.position.set(mesh.position.x,1.2,mesh.position.z);}}
  for(let i=0;i<machines.length;i++){const group=machines[i],hasFault=source.boards.some(b=>b.stage===i&&assess(b).level!=='normal');group.userData.lamp.material.color.setHex(hasFault?color.amber:color.mint);if(group.userData.scan)group.userData.scan.position.y=1.2+.2*(1+Math.sin(source.time*4));}
@@ -202,6 +271,7 @@ function draw(source=sim,paint=true){if(!renderer||!scene)return;const transferB
  floorAgvView?.update(floorAgv.pose);
  for(const {head,stage} of heads){const board=source.boards.find(b=>b.stage===stage),pose=placementPose(board);head.position.set(board?(-widths[stage]/2-.24+(widths[stage]+.48)*board.progress)+pose.x:0,pose.y,pose.z);}for(const [stage,detail] of placementDetails){const board=source.boards.find(b=>b.stage===stage);detail.update(board,board?-widths[stage]/2-.24+(widths[stage]+.48)*board.progress:0);}
  if(paint){
+  paintAnatomyHighlight(source);
   if(teachingView?.active)teachingView.render(renderer,performance.now());
   else renderer.render(scene,camera);
  }
@@ -220,7 +290,7 @@ if(document.modelContext?.registerTool){const lifecycle=new AbortController();ad
 // The introduction uses its own seeded run and camera. Restore the live view on every exit.
 let introBoardIds;
 mountIntro({scene,positions,available:()=>Boolean(renderer&&scene&&machines.length===11),
- begin(){clearPartSelection();introBoardIds=new Set(boardMeshes.keys());introBusy=true;selectionRing.visible=false;},
+ begin(){clearPartSelection();introBoardIds=new Set(boardMeshes.keys());introBusy=true;selectionRing.visible=false;if(anatomyOutline)anatomyOutline.visible=false;},
  update(sample,station){
   const ids=new Set(sample.boards.map(b=>b.id));
   for(const [id,mesh] of boardMeshes)if(!ids.has(id))mesh.visible=false;

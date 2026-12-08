@@ -23,3 +23,30 @@
 #viewport {container-type:inline-size}
 @container (max-width:579px) {#teaching-pair:not([hidden]) {grid-template-columns:1fr;grid-template-rows:1fr 1fr}}
 @media (max-width:720px) {.smt-page #viewport.teaching-compare{height:560px}}
+
+/* The dedicated nozzle view is a primary entry, not a toolbar control. */
+.placement-explainer-entry {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .9rem;margin:.65rem 0 1rem}
+.placement-explainer-entry > a {display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:.6rem 1rem;border-radius:12px;background:#146050;color:#fff;font-size:1.125rem;font-weight:800;text-decoration:none}
+.placement-explainer-entry > a:hover {background:#104c40;color:#fff}
+.placement-explainer-entry > a:focus-visible {outline:3px solid currentColor;outline-offset:-5px}
+.placement-explainer-entry > p {margin:0;color:var(--text);font-size:.93rem}
+@media(max-width:640px){.placement-explainer-entry{display:grid}.placement-explainer-entry > a{width:100%}}
+
+/* Preserve the CTA foreground against the shared Silver link palette. */
+#assembly-experience + .placement-explainer-entry > a {color:#fff}
+
+.motion-shortcuts{display:flex;flex-wrap:wrap;gap:.45rem;margin:.35rem 0 1rem}.motion-shortcuts a{display:inline-flex;align-items:center;min-height:44px;padding:.35rem .7rem;border:1px solid currentColor;border-radius:8px}
+.motion-map{margin:.55rem 0 .8rem;background:#12263d;border:1px solid #577991;border-radius:12px;color:#e3f3ff;padding:.4rem .65rem;scroll-margin-top:6rem}
+.motion-map figcaption{font-weight:750;color:#e3f3ff}.motion-map svg{width:100%;max-width:560px;height:auto;display:block;margin-inline:auto}.motion-map svg text{fill:#e3f3ff;font:750 15px system-ui,sans-serif}.motion-map .guide{fill:none;stroke:#7a9db8;stroke-width:2;stroke-dasharray:5 5}
+.motion-map .track,.motion-map[data-carrying=true] .guide,.motion-map .guide[data-active=true]{stroke:#83efdc;stroke-width:3}.motion-map .dock{stroke:#799cb2;stroke-width:4}.motion-map .payload{fill:#ffd17d;stroke:#5d4218}.motion-map .safe{fill:#83efdc}.motion-map .block{stroke:#f8a07b;stroke-width:2;opacity:.4}
+#agv-map[data-phase=blocked] .block{opacity:1;stroke-width:4}#agv-map[data-phase=blocked] .payload{fill:#f8a07b}#agv-map[data-phase=wait] .safe{stroke:#eefcf7;stroke-width:4}
+#r02-map[data-carrying=false] .payload{fill:#90b4cc}#r01-map[data-route=waiting] .payload{fill:#90b4cc}
+
+.quick-rule{font-size:1rem;line-height:1.55;border-inline-start:3px solid currentColor;padding:.3rem .7rem;margin:.55rem 0}
+.read-more{margin:.45rem 0 .8rem;max-width:72ch}.read-more summary{min-height:44px;padding:.55rem 0;font-weight:740;cursor:pointer}.read-more p{line-height:1.6}
+.motion-map figcaption{line-height:1.45;margin-block:.2rem}
+@media(max-width:600px){.motion-shortcuts a{flex:1 1 125px;justify-content:center}.quick-rule{line-height:1.55;font-size:1rem}}
+
+.anatomy-dock{margin:.6rem 0;padding:.65rem .8rem;border:1px solid var(--line,currentColor);border-radius:12px;background:var(--panel);color:var(--text)}
+.anatomy-actions{display:flex;flex-wrap:wrap;gap:.35rem}.anatomy-actions button{min-height:44px;padding:.25rem .6rem;color:inherit}.anatomy-actions [aria-pressed=true]{outline:2px solid currentColor;outline-offset:-3px;font-weight:750}
+.anatomy-dock p{margin:.4rem 0 .1rem;line-height:1.55}

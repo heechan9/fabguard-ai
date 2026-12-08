@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="합성 NAND 채널홀 형상 관측과 결측 보류 실습">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>FabGuard AI · NAND Research Lab</title>
+<link rel="stylesheet" href="../tft/lab.css"><link rel="stylesheet" href="./nand.css"><script type="module" src="./lab.mjs"></script>
+</head>
+<body><a class="skip" href="#content">본문으로 건너뛰기</a><header><a href="/#summary">FABGUARD AI</a><a href="/research-hub/index.html">통합 연구실로 돌아가기</a><span>RESEARCH LAB / 03</span></header>
+<main id="content" tabindex="-1">
+<section class="intro"><p class="eyebrow">SYNTHETIC · OFFLINE · RESEARCH ONLY</p><h1>3D NAND 채널홀 분석실 <small>3D NAND Research Lab</small></h1><p>가상 채널홀의 5개 깊이별 X/Y 직경 관측값을 비교하고, 부족한 근거가 있으면 형상 요약을 보류합니다.</p><p class="notice"><strong>합성 예제 전용.</strong> 실제 NAND 원본, 레시피, 장비 연결, 불량 예측·합격 판정 없음. Fictional geometry, not manufacturing validation.</p></section>
+<section class="panel"><h2>01 · 관측 사례</h2><div class="controls"><label for="scenario">합성 사례<select id="scenario"><option value="nominal">기본 관측</option><option value="narrow">중간 깊이의 작은 X 직경</option><option value="missing">깊이 관측 누락</option><option value="duplicate">중복 관측</option><option value="invalid">유효하지 않은 직경</option></select></label></div><noscript><p>계산에는 JavaScript가 필요합니다.</p></noscript><p id="status" role="status">계산 전</p></section>
+<section class="panel"><h2>02 · 깊이별 관측 직경</h2><p>왼쪽 X축 직경, 오른쪽 Y축 직경 막대입니다. 폭은 각 관측값을 동일한 비율로 표시합니다. 관측되지 않은 깊이의 형상을 연결하거나 추정하지 않습니다.</p><svg id="profile" viewBox="0 0 440 310" role="img" aria-label="5개 깊이의 합성 X와 Y 직경 관측 막대"></svg><p>X/Y 직경만 관측하는 설명용 그림으로 실제 3차원 형상 재구성, 연속 최소 직경 또는 실제 종횡비 측정이 아닙니다.</p></section>
+<section class="panel"><h2>03 · 기술통계 / Descriptive only</h2><div class="metrics"><div><span>관측 일치 / 계획</span><strong id="coverage">—</strong></div><div><span>관측된 최소 축 직경 (nm)</span><strong id="min">—</strong></div><div><span>계획 깊이 ÷ 관측 최소 축 직경</span><strong id="ratio">—</strong></div><div><span>상단−하단 X (nm)</span><strong id="x">—</strong></div><div><span>상단−하단 Y (nm)</span><strong id="y">—</strong></div></div><p>계획 깊이는 2,000 nm입니다. 5점 모두 유효할 때만 요약하며, 숫자를 합격 기준이나 실제 최소 직경으로 사용하지 않습니다.</p></section>
+<section class="panel"><h2>04 · 계획 좌표 기록</h2><div class="table-wrap" role="region" tabindex="0" aria-label="깊이별 직경 표"><table><caption>합성 관측값 (nm)</caption><thead><tr><th scope="col">깊이</th><th scope="col">X 직경</th><th scope="col">Y 직경</th></tr></thead><tbody id="rows"></tbody></table></div><p>관측 누락, 중복, 유효하지 않은 값이 있으면 전체 요약을 보류합니다. 남은 기록은 관측 현황으로만 보여 줍니다.</p></section>
+<section class="panel"><h2>연구 경계</h2><p>모든 숫자는 독립적인 계산식으로 만든 가상 자료입니다. 실제 채널홀 공정 설정, 식각 결과, 전기적 결함, 실제 수율을 추정하지 않습니다.</p><p><a href="/#summary">프로젝트 홈</a> · <a href="/tft/index.html">TFT 연구실</a></p></section>
+</main><footer>FABGUARD AI · Synthetic research exercise · Engineers decide.</footer></body></html>

@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
 
 // An exact inventory is independently compared with every web/**/*.html by node:test.
-const standalonePages = ['collaborate/index.html','tft/index.html','afm/index.html'];
+const standalonePages = ['collaborate/index.html','tft/index.html','afm/index.html','nand/index.html','probe/index.html','lam9600/index.html','research-hub/index.html','smt/placement-explainer.html'];
 const documents = [
   {file:'index.html', name:'overview', route:'/#overview', ready:'.cc-queue a', english:true},
   {file:'secom/index.html', name:'secom', route:'/secom/', ready:'#distribution-evidence select'},
