@@ -119,7 +119,7 @@
 
 ### 이전 프로젝트 상태 기록 · 2026-12-05
 
-**2026-12-05 공개판 확인** · GitHub `main`의 확인 시점 커밋 [`a527fc5`](https://github.com/heechan9/fabguard-ai/commit/a527fc5b54dca99955efa19e99c74995ab024c14).
+**2026-12-06 공개판 확인** · 기존 공개 기능은 확인 시점의 GitHub `main` [`cb724e3`](https://github.com/heechan9/fabguard-ai/commit/cb724e3f2ce2817519a0dcf6313b5fc5ebe05a27) 기준입니다. 아래 LAM 9600 결과는 별도 오프라인 검증 기록이며 운영판 변경이 아닙니다.
 
 | 구분 | 확인한 상태 |
 |---|---|
@@ -127,7 +127,8 @@
 | **선택형 학습** | 로봇 신호가 감지되고 PLC·MES를 거쳐 기록되는 과정을 같은 작업·시도 단위로 대조하는 합성 예제가 [#257](https://github.com/heechan9/fabguard-ai/pull/257)로 `main`에 병합됐습니다. 운영 홈의 HTML에서 학습 버튼과 연결 스크립트 경로를 확인했습니다. 실제 장비 동작 완료나 안전을 입증하는 기능은 아닙니다. |
 | **배포 확인** | 홈·SMT 공유 미리보기 메타데이터는 [#258](https://github.com/heechan9/fabguard-ai/pull/258)로 병합됐습니다. 해당 커밋의 [Vercel 상태](https://vercel.com/heechan9/fabguard-ai/BR85yAsKksj8x6PAYnKJPXETApKy)는 성공이며, 운영 홈·SMT 두 페이지의 응답과 공유 제목을 확인했습니다. 브라우저 상호작용·실장비·현장 성능을 이 확인으로 검증한 것은 아닙니다. |
 | **판단 근거 기록** | [선택형 오프라인 도구(sidecar)](docs/research/MANUFACTURING_AGENTIC_DECISION_BASIS.md)는 엔지니어 판단에 당시 참고한 관측 기록과 이유를 연결합니다. 기록의 연결을 검사하는 보조 도구이며, 근거가 사실인지 인증하거나 보류를 승인으로 바꾸지 않습니다. |
-| **오프라인 계측 연구** | [계측 검토 체크리스트](docs/measurement-evidence-validation.md)가 [#260](https://github.com/heechan9/fabguard-ai/pull/260)으로 `main`에 병합됐습니다. 단위·측정점 상태·스윕 방향·소자 식별·기록 시각을 확인하는 **문서**입니다. [가상 예제](docs/measurement-evidence-validation.md#worked-example-fictional-records-only)에서 측정 시각과 실제로 기록을 볼 수 있었던 시각을 구분하고, 비교 보류 건을 별도로 세는 방법을 보여줍니다. 운영 코드·계측 원자료·새 불량 예측 성능을 공개한 변경은 아닙니다. |
+| **오프라인 계측 연구** | [계측 검토 체크리스트](docs/measurement-evidence-validation.md)가 [#260](https://github.com/heechan9/fabguard-ai/pull/260)으로 `main`에 병합됐습니다. 단위·측정점 상태·스윕 방향·소자 식별·기록 시각을 확인하는 **문서**입니다. [가상 예제](docs/measurement-evidence-validation.md#worked-example-fictional-records-only)에서 측정 시각과 실제로 기록을 볼 수 있었던 시각을 구분하고, 비교 보류 건을 별도로 세는 방법을 보여줍니다. 이 예제는 [#262](https://github.com/heechan9/fabguard-ai/pull/262)로 반영됐습니다. 운영 코드·계측 원자료·새 불량 예측 성능을 공개한 변경은 아닙니다. |
+| **별도 식각 공정 실험** | [LAM 9600 재현 보고서](docs/research/LAM9600_OFFLINE_BENCHMARK.md). 의도적으로 공정 이상을 준 실측 웨이퍼로 점검 순위를 비교했습니다. NAND 제품 불량이나 수율을 예측한 결과는 아닙니다. |
 | **불량 포착 근거** | 공개 SECOM 후기 392건에서 40건을 먼저 보았을 때 불량 **24건 중 5건 포착, 19건 미포착**입니다. [정본 결과](results/v1/RESULTS_SUMMARY.md)와 [평가셋 노출 기록](docs/TEST_EXPOSURE.md)을 함께 보세요. 자동 판정, 독립 공장 검증, 수율 개선의 증거는 아닙니다. |
 
 <details>
