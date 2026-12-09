@@ -1,12 +1,23 @@
+from html.parser import HTMLParser
 from pathlib import Path
 import re
 import unittest
+from urllib.parse import unquote, urlsplit
 
 
 ROOT = Path(__file__).resolve().parents[1]
 INDEX = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
 APP = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
 STYLE = (ROOT / "web" / "style.css").read_text(encoding="utf-8")
+
+
+class ElementIds(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.ids = set()
+
+    def handle_starttag(self, tag, attrs):
+        self.ids.update(value for name, value in attrs if name == "id")
 
 
 class WebNavigationTest(unittest.TestCase):
@@ -82,7 +93,15 @@ class WebNavigationTest(unittest.TestCase):
         paths.update(re.findall(r'(?:href|src)="(/[^"]+)"', INDEX))
         for path in paths:
             with self.subTest(path=path):
-                self.assertTrue((ROOT / "web" / path.lstrip("/")).is_file(), f"missing web asset: {path}")
+                url = urlsplit(path)
+                target = ROOT / "web" / unquote(url.path).lstrip("/")
+                if url.path.endswith("/"):
+                    target /= "index.html"
+                self.assertTrue(target.is_file(), f"missing web asset: {path}")
+                if url.fragment and target.suffix == ".html":
+                    parser = ElementIds()
+                    parser.feed(target.read_text(encoding="utf-8"))
+                    self.assertIn(unquote(url.fragment), parser.ids, f"missing section: {path}")
 
 
 if __name__ == "__main__":

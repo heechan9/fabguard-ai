@@ -182,3 +182,15 @@ englishCopy.set('합성 사례로 데이터 품질, 상관과 인과, 로봇 신
 englishCopy.set('공개 협업', 'Open collaboration');
 englishCopy.set('공개 협업 실습 (영어) →', 'Open collaboration exercise →');
 englishCopy.set('합성 데이터로 누락과 대체 기록을 검토합니다. 파일을 업로드하지 않습니다.', 'Review missing and replacement records with synthetic data. No uploads.');
+
+// Research lab links on the homepage; example data and validation claims stay separate.
+for (const [ko, en] of Object.entries({
+  'TFT 연구실 / TFT Research Lab': 'TFT research lab',
+  'TFT · 전기적 특성 연구실 / TFT Research Lab': 'TFT · Electrical characteristics lab',
+  '합성 I–V 곡선의 연속 결측을 선택하고 선형·PCHIP 복원값과 보류 이유를 비교합니다. 실제 소자 성능이나 현장 검증이 아닙니다.': 'Choose a gap in a synthetic I–V curve and compare linear and PCHIP reconstructions and reasons for withholding a result. Not a test of actual device performance or field performance.',
+  'TFT 연구실 열기 / Open lab →': 'Open TFT lab →',
+  '통합 연구실 / Research hub': 'Research hub',
+  '반도체 통합 연구실 / Research Hub': 'Semiconductor research hub',
+  'TFT·AFM·NAND·프로브·식각의 독립 연구 예제를 한곳에서 탐색합니다. 합성 실습과 공개 데이터 집계를 구분하며 실제 제조 통합 검증은 아닙니다.': 'Explore separate TFT, AFM, NAND, probing and etching examples. Synthetic exercises are separate from public-data summaries. Not an integrated manufacturing validation.',
+  '통합 연구실 열기 / Open hub →': 'Open research hub →',
+})) englishCopy.set(ko, en);
