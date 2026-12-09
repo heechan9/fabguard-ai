@@ -2,11 +2,25 @@
 
 # FabGuard AI
 
-### 반도체 생산 기록 중 무엇을 먼저 점검할지 알려주는 AI
+### 같은 수만큼 점검할 때, 무엇을 먼저 보면 불량을 더 찾을 수 있을까?
 
-**AI가 위험순위를 제안하고, 최종 판단과 조치는 엔지니어가 합니다.**
+**FabGuard는 점검 순서를 제안합니다. 근거가 부족하면 보류하고, 최종 판단과 조치는 엔지니어가 합니다.**
 
 </div>
+
+### 실제 기록에서 확인한 결과
+
+| 데이터 | 비교 결과 |
+|---|---|
+| [SECOM](results/v1/RESULTS_SUMMARY.md) · 불량 점검 순위 | 후기 392건 중 40건을 우선 점검해 불량 **5/24건** 포착. 나머지 19건은 점검 범위 밖. 홀드아웃 노출이 있는 잠정 결과. |
+| [LAM 9600](https://github.com/heechan9/fabguard-ai/blob/cc3a5cd2569d49087b3c03d5b6b9ae9d25a21d46/docs/research/LAM9600_OFFLINE_BENCHMARK.md) · 식각 이상 비교 | 센서에 광학 신호를 더한 비교는 **9→8건**(15장 점검). 별도의 초기 관측 비교는 **4→6건**(10장 점검). 의도적으로 만든 이상이며 양산 검증은 아닙니다. |
+| [OTFT](#otft-offline-study) · 전류 변화 예측 | 평균 오차 **2.429→2.002%p**. 상위 10개 점검에서 전류 변화 기준 대상 **10/16개** 포착으로 동일. 불량 판정이 아닙니다. |
+
+각 데이터에서 별도로 수행한 오프라인 평가입니다. 실제 공장에 설치해 수율 개선이나 자동 불량 판정을 검증한 것은 아닙니다.
+
+**원리 체험:** [장비 CSV 점검](https://fabguard-ai.vercel.app/equipment/) · [TFT 합성 곡선](https://fabguard-ai.vercel.app/tft/index.html) · [AFM 합성 표면](https://fabguard-ai.vercel.app/afm/index.html)
+
+**3D·별도 확장:** [SMT 실장기](https://fabguard-ai.vercel.app/smt/) · [OHT 이송](https://fabguard-ai.vercel.app/oht/) · [UR3 공개 센서 기록](https://fabguard-ai.vercel.app/robot/ur3/index.html)
 
 <!-- primary-navigation -->
 <p align="center">
@@ -67,6 +81,8 @@
 - **배포·검증:** [#275](https://github.com/heechan9/fabguard-ai/pull/275)로 병합한 통합 웹데모는 [`e68c837`](https://github.com/heechan9/fabguard-ai/commit/e68c8379dbda362f1e94640f21221d14102f55ca) 기준 운영 주소 연결을 확인했습니다. 운영 주소 8개가 응답했고 Chrome에서 대시보드의 합성 예제 두 묶음을 실행했습니다. 병합 전 후보 `fa0b128`에서는 [GitHub Actions 11종](https://github.com/heechan9/fabguard-ai/pull/275/checks)이 통과했습니다. Android 실기기 손동작은 미검증입니다. 이전 정상 배포 [`bcb267b`](https://github.com/heechan9/fabguard-ai/commit/bcb267b42e349beb6fa4aae66e6ed3c4b6a6b3c8)는 롤백 기준이며, 롤백은 실행하지 않았습니다.
 - **LAM 9600 공개 오프라인 집계:** 장비 센서에 OES를 더한 비교는 126장·의도적 이상 20장·검사 15장에서 **9→8건 포착**. 별도 초기 20회 관측 비교는 84장·의도적 이상 11장·검사 10장에서 **4→6건 포착**했지만, 차수 33의 평균 정밀도(AP)는 **0.525→0.398**로 하락했습니다. [고정 공개 보고서](https://github.com/heechan9/fabguard-ai/blob/cc3a5cd2569d49087b3c03d5b6b9ae9d25a21d46/docs/research/LAM9600_OFFLINE_BENCHMARK.md)
 - **범위:** 각 연구실은 독립적인 합성 실습 또는 별도 공개 집계입니다. 서로 다른 소자·웨이퍼의 결과를 합산하지 않습니다. 실제 생산 불량 판정·조기경보·수율 개선·장비 제어 또는 SECOM 성능 개선의 증거가 아닙니다.
+
+<a id="otft-offline-study"></a>
 
 ### 공개 OTFT 측정 데이터 · 별도 오프라인 연구
 
