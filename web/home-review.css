@@ -193,3 +193,40 @@ body.command-shell .home-research-grid a {
   body.command-shell main .home-review-hero.project-intro h1 { font-size: clamp(27px, 6vw, 38px); word-break: keep-all; }
   body.command-shell .home-review-hero .hero-actions .home-review-secondary { display: inline-flex; min-height: 44px; align-items: center; }
 }
+
+/* Desktop: let the original artwork fade into the introduction, not a separate card.
+   Anchor the crop to the right so the wafer and the team stay in frame. */
+@media (min-width: 1024px) {
+  body.command-shell .home-review-hero.project-intro.hero {
+    grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
+    min-height: 450px;
+    max-width: 1440px;
+  }
+  body.command-shell .home-review-hero.project-intro .home-fab-visual.hero-visual {
+    position: absolute;
+    grid-area: auto;
+    inset: 0 clamp(18px, 2.4vw, 36px) 0 auto;
+    width: 64%;
+    height: 100%;
+    pointer-events: none;
+  }
+  body.command-shell .home-review-hero .home-fab-visual img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: right bottom;
+    border-radius: 0;
+    mask-image: linear-gradient(to right, transparent, #000 48%, #000 95%, transparent),
+                linear-gradient(to bottom, transparent, #000 11%, #000 87%, transparent);
+    mask-composite: intersect;
+  }
+  body.command-shell .home-review-hero .home-fab-visual figcaption {
+    position: absolute;
+    inset: auto 10px 12px auto;
+    padding: 4px 7px;
+    border-radius: 4px;
+    background: #0b241ad9;
+    color: var(--entry-ink);
+    text-align: right;
+  }
+}
