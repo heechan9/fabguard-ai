@@ -128,17 +128,21 @@ def run(out,seeds=100,seed_start=12000,side=25):
     if type(seeds) is not int or not 1<=seeds<=1000 or type(side) is not int or not 5<=side<=41:
         raise ValueError("unsupported_experiment_size")
     if type(seed_start) is not int or seed_start<0:raise ValueError("invalid_seed_start")
-    out=Path(out);out.mkdir(parents=True,exist_ok=False)
+    out=Path(out)
+    if out.exists() or out.is_symlink(): raise FileExistsError(out)
     start=time.perf_counter()
     rows=list(iter_rows(seeds,seed_start,side))
     expected=seeds*len(SHAPES)*len(NOISE)*5*len(METHODS)
     keys=[tuple(r[k] for k in ("seed","shape","noise_um","missing_fraction","mask_pattern","method")) for r in rows]
     if len(rows)!=expected or len(set(keys))!=expected:raise RuntimeError("incomplete_or_duplicate_grid")
     summary=summarize(rows)
+    out.mkdir(parents=True,exist_ok=False)
     write_csv(out/"warpage_results.csv",rows,FIELDS)
     write_csv(out/"warpage_summary.csv",summary,list(summary[0]))
     meta={"scope":"synthetic gridded height observations only; no deflectometry reconstruction or physical warpage claim",
           "seeds":seeds,"seed_start":seed_start,"grid_side":side,"rows":len(rows),"groups":len(summary),
+          "replay_args":["--out","NEW_OUTPUT_DIRECTORY","--seeds",str(seeds),
+                         "--seed-start",str(seed_start),"--side",str(side)],
           "python":platform.python_version(),"numpy":np.__version__,"platform":platform.platform(),
           "source_sha256":hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
           "elapsed_seconds":time.perf_counter()-start,

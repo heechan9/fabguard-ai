@@ -1,6 +1,7 @@
 import importlib.util
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 import numpy as np
 
@@ -33,7 +34,9 @@ class StressTests(unittest.TestCase):
         self.assertLess(np.max(np.abs(reconstruct(obs,mask,xy,D,"quadratic_fill")-z)),1e-12)
         self.assertIsNone(evaluate_case(z,obs,mask,xy,D,"observed_only")["missing_rmse_um"])
     def test_rank_deficient_holds(self):
-        x,y,xy,D=geometry(5);z=x*x;mask=y==y[0];obs=np.where(mask,z,np.nan)
+        x,y,xy,D=geometry(5);z=x*x;mask=(y==y[0]) | (y==y[5]);obs=np.where(mask,z,np.nan)
+        # Ten points on two parallel lines: enough rows, but rank deficient.
+        self.assertEqual(int(mask.sum()),10)
         self.assertEqual(evaluate_case(z,obs,mask,xy,D,"quadratic_fill")["status"],"hold")
     def test_determinism_and_pairing(self):
         a=list(iter_rows(2,12000,5));b=list(iter_rows(2,12000,5))
@@ -50,8 +53,17 @@ class StressTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out=Path(tmp)/"smoke";m=run(out,1,12000,5)
             self.assertEqual(m["rows"],180)
+            self.assertEqual(m["replay_args"],["--out","NEW_OUTPUT_DIRECTORY","--seeds","1","--seed-start","12000","--side","5"])
             self.assertEqual(set(m["csv_sha256"]),{"warpage_results.csv","warpage_summary.csv"})
             with self.assertRaises(FileExistsError):run(out,1,12000,5)
+
+    def test_incomplete_grid_does_not_create_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out=Path(tmp)/"unwritten"
+            with patch.object(benchmark,"iter_rows",return_value=iter(())):
+                with self.assertRaisesRegex(RuntimeError,"incomplete_or_duplicate_grid"):
+                    run(out,1,12000,5)
+            self.assertFalse(out.exists())
 
     def test_unknown_method_holds_even_without_missing_cells(self):
         x,y,xy,D=geometry(5)
@@ -65,10 +77,14 @@ class StressTests(unittest.TestCase):
             self.assertEqual(evaluate_case(z,obs,mask,xy,D,"unknown")["status"],"hold")
 
     def test_nearest_fill_preserves_observed_range(self):
-        for r in iter_rows(2,12000,5):
-            if r["method"]=="observed_only":
-                expected=r["estimated_range_um"]
-            elif r["method"]=="nearest_fill":
-                self.assertEqual(r["estimated_range_um"],expected)
+        cases={}
+        for r in reversed(list(iter_rows(2,12000,5))):
+            key=tuple(r[k] for k in ("seed","shape","noise_um","missing_fraction","mask_pattern"))
+            cases.setdefault(key,{})[r["method"]]=r
+        self.assertEqual(len(cases),120)
+        for methods in cases.values():
+            self.assertEqual(set(methods),set(benchmark.METHODS))
+            self.assertEqual(methods["nearest_fill"]["estimated_range_um"],
+                             methods["observed_only"]["estimated_range_um"])
 
 if __name__=="__main__":unittest.main()
