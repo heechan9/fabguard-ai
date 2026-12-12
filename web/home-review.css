@@ -9,13 +9,14 @@ body.command-shell .home-review-hero.project-intro.hero {
   isolation: isolate;
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   grid-template-areas: "copy image" "foot foot";
-  gap: 0;
-  padding: 0;
+  align-items: center;
+  column-gap: clamp(20px, 3vw, 48px);
+  padding: clamp(24px, 4vw, 56px);
   margin: 0 auto 24px;
   min-height: 0;
-  max-width: 1440px;
+  max-width: 1320px;
   overflow: hidden;
   border: 1px solid var(--entry-line);
   border-radius: 14px;
@@ -44,7 +45,7 @@ body.command-shell .home-review-hero .hero-copy {
   position: relative;
   z-index: 1;
   max-width: none;
-  padding: clamp(24px, 5vw, 76px);
+  padding: 0;
 }
 body.command-shell .home-review-hero .status-chip {
   color: var(--entry-accent);
@@ -60,7 +61,9 @@ body.command-shell .home-review-hero .status-chip i { display: none; }
 body.command-shell .home-review-hero h1,
 body.command-shell .home-review-hero h1 span { color: var(--entry-ink); -webkit-text-stroke: 0; text-shadow: none; background: none; }
 body.command-shell main .home-review-hero.project-intro h1 {
-  font-size: clamp(34px, 4.5vw, 72px);
+  font-size: clamp(32px, 3.3vw, 52px);
+  word-break: keep-all;
+  text-wrap: balance;
   line-height: 1.17;
   margin: 0 0 17px;
   letter-spacing: -.047em;
@@ -84,28 +87,36 @@ body.command-shell .home-review-hero .intro-boundary { color: var(--entry-muted)
 body.command-shell .home-review-hero a:focus-visible { outline: 2px solid var(--entry-accent); outline-offset: 3px; }
 body.command-shell .home-review-hero.project-intro .home-fab-visual.hero-visual {
   grid-area: image;
-  align-self: stretch;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin: 0;
   height: auto;
   min-height: 0;
   max-height: none;
   overflow: hidden;
   border: 0;
   border-radius: 0;
+  background: transparent;
   box-shadow: none;
 }
-body.command-shell .home-review-hero .home-fab-visual .visual-shade {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, var(--entry-fill), transparent 32%), linear-gradient(0deg, #091912 4%, transparent 43%);
+/* Preserve the whole artwork. The caption has its own space below the image. */
+body.command-shell .home-review-hero .home-fab-visual img {
+  position: static;
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  border-radius: 10px;
 }
+body.command-shell .home-review-hero .home-fab-visual .visual-shade { display: none; }
 body.command-shell .home-review-hero .home-fab-visual figcaption {
-  left: auto;
-  max-width: calc(100% - 44px);
-  padding: 4px 7px;
+  position: static;
+  padding: 7px 2px 0;
   color: #edf3ee;
-  background: #091912;
-  border-radius: 4px;
-  text-align: right;
+  background: var(--entry-fill);
+  text-align: left;
 }
 body.command-shell .home-review-foot {
   grid-area: foot;
@@ -136,15 +147,86 @@ body.command-shell .home-review-evidence :is(.intro-boundary,.intro-failure,.por
 body.command-shell .home-evidence-links { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 body.command-shell .home-evidence-links a { display: inline-flex; align-items: center; min-height: 44px; }
 @media (max-width: 760px) {
-  body.command-shell .home-review-hero.project-intro.hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "copy" "image" "foot"; }
+  body.command-shell .home-review-hero.project-intro.hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "copy" "image" "foot"; row-gap: 16px; padding: 20px 16px; }
   body.command-shell main .home-review-hero.project-intro h1 { font-size: clamp(28px, 8vw, 42px); }
-  body.command-shell .home-review-hero .hero-copy { padding: 23px 18px 15px; }
-  body.command-shell .home-review-hero.project-intro .home-fab-visual.hero-visual { height: clamp(230px, 62vw, 270px); }
-  body.command-shell .home-review-hero .home-fab-visual img { object-position: 88% 57%; }
-  body.command-shell .home-review-hero .home-fab-visual .visual-shade { background: linear-gradient(0deg, #091912, transparent 56%); }
-  body.command-shell .home-review-hero .home-fab-visual figcaption { bottom: 8px; }
   body.command-shell .home-review-foot { flex-wrap: wrap; }
   body.command-shell .home-review-foot ol { gap: 4px 10px; }
   body.command-shell .home-review-foot li { font-size: .8rem; }
   body.command-shell .home-review-evidence { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* First-screen evidence and hands-on demos, kept distinct from legacy research sections. */
+body.command-shell .home-research-band {
+  max-width: 1440px;
+  margin: 0 auto 24px;
+  padding: clamp(16px, 3vw, 34px);
+  border: 1px solid var(--cc-line);
+  border-radius: 12px;
+  background: var(--cc-panel);
+  color: var(--cc-ink);
+  scroll-margin-top: 120px;
+}
+body.command-shell .home-research-band :is(h2, h3) { margin: 0 0 8px; }
+body.command-shell .home-research-band p { margin: 0 0 12px; line-height: 1.6; color: var(--cc-muted); }
+body.command-shell .home-research-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+body.command-shell .home-research-grid article {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--cc-line);
+  border-radius: 8px;
+}
+body.command-shell .home-research-band a { color: var(--cc-accent); }
+body.command-shell .home-research-grid a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: auto;
+}
+@media (max-width: 760px) {
+  body.command-shell .home-research-grid { grid-template-columns: minmax(0, 1fr); }
+  body.command-shell main .home-review-hero.project-intro h1 { font-size: clamp(27px, 6vw, 38px); word-break: keep-all; }
+  body.command-shell .home-review-hero .hero-actions .home-review-secondary { display: inline-flex; min-height: 44px; align-items: center; }
+}
+
+/* Desktop: let the original artwork fade into the introduction, not a separate card.
+   Anchor the crop to the right so the wafer and the team stay in frame. */
+@media (min-width: 1024px) {
+  body.command-shell .home-review-hero.project-intro.hero {
+    grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
+    min-height: 450px;
+    max-width: 1440px;
+  }
+  body.command-shell .home-review-hero.project-intro .home-fab-visual.hero-visual {
+    position: absolute;
+    grid-area: auto;
+    inset: 0 clamp(18px, 2.4vw, 36px) 0 auto;
+    width: 64%;
+    height: 100%;
+    pointer-events: none;
+  }
+  body.command-shell .home-review-hero .home-fab-visual img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: right bottom;
+    border-radius: 0;
+    mask-image: linear-gradient(to right, transparent, #000 48%, #000 95%, transparent),
+                linear-gradient(to bottom, transparent, #000 11%, #000 87%, transparent);
+    mask-composite: intersect;
+  }
+  body.command-shell .home-review-hero .home-fab-visual figcaption {
+    position: absolute;
+    inset: auto 10px 12px auto;
+    padding: 4px 7px;
+    border-radius: 4px;
+    background: #0b241ad9;
+    color: var(--entry-ink);
+    text-align: right;
+  }
 }

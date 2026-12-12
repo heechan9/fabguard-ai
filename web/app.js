@@ -191,22 +191,32 @@ function summaryView() {
     <section class="hero project-intro home-review-hero">
       <div class="hero-copy">
         <div class="status-chip"><i></i> ${isEnglish ? "RESEARCH PROTOTYPE" : "연구용 프로토타입"}</div>
-        <h1>${isEnglish ? "Production records.<br><span>What should we review first?</span>" : "반도체 생산 기록,<br><span>무엇부터 확인할까?</span>"}</h1>
-        <p class="lead">${isEnglish ? "Use synthetic records to see what was received and what needs human review." : "합성 기록으로 무엇이 접수됐고, 어떤 근거를 검토해야 하는지 확인하세요."}</p>
+        <h1>${isEnglish ? "With the same number of checks,<br><span>what should we review first to find more defects?</span>" : "같은 수만큼 점검할 때,<br><span>무엇을 먼저 보면 불량을 더 찾을 수 있을까?</span>"}</h1>
+        <p class="lead">${isEnglish ? "FabGuard ranks records for review and withholds a result if evidence is missing. Engineers make the final decision." : "FabGuard는 점검 순서를 제안합니다. 근거가 부족하면 보류하고, 최종 판단은 엔지니어가 합니다."}</p>
         <div class="hero-actions">
-          <a class="button home-review-primary" href="/equipment/#synthetic-receipt">${isEnglish ? "Start with a synthetic example" : "합성 예제로 검토 시작"} <span aria-hidden="true">→</span></a>
-          <a class="text-link home-review-secondary" href="/smt/">${isEnglish ? "Explore the 3D process" : "3D 공정 보기"} <span aria-hidden="true">→</span></a>
+          <a class="button home-review-primary" href="#measured-evidence">${isEnglish ? "See offline evidence" : "실제 데이터 결과 보기"} <span aria-hidden="true">→</span></a>
+          <a class="text-link home-review-secondary" href="#principle-demos">${isEnglish ? "Try the demos" : "원리 체험하기"} <span aria-hidden="true">→</span></a>
         </div>
         <p class="intro-boundary">${isEnglish ? "Reviewers make the final decision. No operational verdict or equipment control." : "최종 판단은 검토자가 합니다. 운영 판정이나 장비 제어는 하지 않습니다."}</p>
       </div>
       ${waferVisual()}
-      <div class="home-review-foot">
-        <ol aria-label="${isEnglish ? "Synthetic example stages" : "합성 예제 흐름"}">
-          <li><span aria-hidden="true">01</span> ${isEnglish ? "Expected records" : "기대 기록"}</li>
-          <li><span aria-hidden="true">02</span> ${isEnglish ? "Receipt check" : "마감 내 접수"}</li>
-          <li><span aria-hidden="true">03</span> ${isEnglish ? "Scoring records" : "점수 기록 대조"}</li>
-        </ol>
-        <a class="text-link" href="/equipment/#csv-screening">${isEnglish ? "Check my CSV separately" : "내 CSV 점검"} <span aria-hidden="true">→</span></a>
+    </section>
+    <section class="home-research-band" id="measured-evidence" aria-labelledby="measured-evidence-title">
+      <h2 id="measured-evidence-title">${isEnglish ? "What measured records showed" : "실제 데이터에서 확인한 결과"}</h2>
+      <p>${isEnglish ? "Separate offline evaluations, not combined or validated on a live factory line." : "데이터별 오프라인 평가입니다. 서로 합산하지 않으며 실제 공장 운영 효과는 검증하지 않았습니다."}</p>
+      <div class="home-research-grid">
+        <article><h3>UCI SECOM</h3><p>${isEnglish ? `The first ${ten.inspection_count} reviews caught ${ten.captured_fail}/${ten.total_fail} failures. The remaining ${ten.total_fail - ten.captured_fail} fell outside the queue; the holdout was previously exposed.` : `상위 ${ten.inspection_count}건 점검에서 불량 ${ten.captured_fail}/${ten.total_fail}건 포착. ${ten.total_fail - ten.captured_fail}건은 범위 밖이었고, 홀드아웃에 사전 노출이 있었습니다.`}</p><a href="#result">${isEnglish ? "SECOM results" : "SECOM 결과"} →</a></article>
+        <article><h3>LAM 9600</h3><p>${isEnglish ? "Adding optical signals: 9→8 catches in 15 checks. A separate early-window comparison: 4→6 in 10 checks. Faults were deliberately induced." : "광학 신호 추가 비교: 15장 점검에서 9→8건. 별도 초기 관측 비교: 10장 점검에서 4→6건. 의도적으로 만든 이상입니다."}</p><a href="/lam9600/index.html">${isEnglish ? "Etch benchmark" : "식각 비교 결과"} →</a></article>
+        <article><h3>OTFT</h3><p>${isEnglish ? "Current-change error fell from 2.429 to 2.002 percentage points. In one evaluation split, both methods caught 10 of 16 large-change devices in 10 checks. These were not defect labels." : "전류 변화율 오차 2.429→2.002%p. 한 평가 분할에서 상위 10개를 점검했을 때, 두 방법 모두 전류 변화가 큰 소자 16개 중 10개를 포착했습니다. 불량 판정이 아닙니다."}</p><a href="https://github.com/heechan9/fabguard-ai#otft-offline-study">${isEnglish ? "OTFT study notes" : "OTFT 검증 기록"} →</a></article>
+      </div>
+    </section>
+    <section class="home-research-band" id="principle-demos" aria-labelledby="principle-demos-title">
+      <h2 id="principle-demos-title">${isEnglish ? "Try the checks yourself" : "원리를 직접 체험하기"}</h2>
+      <p>${isEnglish ? "Local CSV checks and synthetic examples demonstrate the rules, not field performance." : "브라우저에서 입력 조건과 보류 규칙을 확인하는 실습입니다. 실제 라인 성능과는 별개입니다."}</p>
+      <div class="home-research-grid">
+        <article><h3>CSV · SPC</h3><p>${isEnglish ? "Try a synthetic receipt or screen your CSV separately." : "합성 접수 예제로 시작하거나 내 CSV를 따로 점검합니다."}</p><a href="/equipment/#synthetic-receipt">${isEnglish ? "Try CSV checks" : "CSV 점검 체험"} →</a><a class="text-link" href="/equipment/#csv-screening">${isEnglish ? "Check my CSV" : "내 CSV 점검"} →</a></article>
+        <article><h3>TFT</h3><p>${isEnglish ? "Compare gap reconstruction on a synthetic current curve." : "가상 전류 곡선에 결측 구간을 만들고 복원 방법을 비교합니다."}</p><a href="/tft/index.html">${isEnglish ? "TFT curve lab" : "TFT 곡선 실습"} →</a></article>
+        <article><h3>AFM</h3><p>${isEnglish ? "Compare a whole synthetic scan with a selected region." : "가상 표면의 전체 영역과 선택 영역을 비교합니다."}</p><a href="/afm/index.html">${isEnglish ? "AFM surface lab" : "AFM 표면 실습"} →</a></article>
       </div>
     </section>
     <section class="home-review-evidence" aria-label="${isEnglish ? "Public SECOM study" : "SECOM 공개 데이터 연구"}">
@@ -276,9 +286,9 @@ function summaryView() {
     professional.id = "professional-details";
     professional.innerHTML = `<summary><span>${isEnglish ? "Expert explanation and evidence" : "전문 설명과 근거 보기"}</span><small>${isEnglish ? "Evaluation · methods · limits · source records" : "평가 수치 · 검증 방법 · 한계 · 원자료"}</small></summary><div class="professional-body"></div>`;
     const body = professional.querySelector('.professional-body');
-    [...app.children].filter(section => !section.matches('.hero, .home-review-evidence')).forEach(section => body.append(section));
+    [...app.children].filter(section => !section.matches('.hero, .home-review-evidence, .home-research-band')).forEach(section => body.append(section));
     app.append(professional);
-    app.querySelector('.hero')?.insertAdjacentHTML('afterend', renderPublicGuide(language));
+    app.querySelector('#principle-demos')?.insertAdjacentHTML('afterend', renderPublicGuide(language));
   }
 }
 
@@ -338,7 +348,7 @@ function limitationsView() {
 }
 
 function syncNavigation(hash) {
-  const activeRoute = hash.startsWith("detail/") ? "risks" : (hash === "result" || hash === "process" || hash === "answer-overview") ? "summary" : hash;
+  const activeRoute = hash.startsWith("detail/") ? "risks" : (hash === "result" || hash === "process" || hash === "answer-overview" || hash === "measured-evidence" || hash === "principle-demos") ? "summary" : hash;
   document.querySelectorAll("nav a[data-route]").forEach(link => {
     const active = link.dataset.route === activeRoute;
     link.classList.toggle("active", active);
@@ -350,7 +360,7 @@ function syncNavigation(hash) {
 function finishRoute(hash) {
   syncNavigation(hash);
   openDetailsForHash('#' + hash);
-  const target = hash === "result" ? document.querySelector(".story-section") : hash === "answer-overview" ? document.querySelector("#answer-overview") : hash === "global" ? document.querySelector(".global-section") : hash === "process" ? document.querySelector("#process") : null;
+  const target = hash === "result" ? document.querySelector(".story-section") : hash === "answer-overview" ? document.querySelector("#answer-overview") : hash === "global" ? document.querySelector(".global-section") : hash === "process" ? document.querySelector("#process") : hash === "measured-evidence" || hash === "principle-demos" ? document.getElementById(hash) : null;
   // Focus belongs to this render, never to a delayed callback that could steal
   // the next keyboard action from the navigation or a disclosure control.
   if (target) {
@@ -379,7 +389,7 @@ function route() {
       if ((location.hash.replace(/^#/, '') || 'summary') !== 'overview') return;
       app.innerHTML = `<section class="state"><h1>${isEnglish ? 'Overview unavailable' : '운영 개요를 표시할 수 없습니다'}</h1><p>${isEnglish ? 'No equipment status has been inferred.' : '장비 상태를 정상으로 추정하지 않습니다.'}</p><a class="button" href="#risks">${isEnglish ? 'Open the saved queue' : '기존 점검 목록 열기'}</a></section>`;
     });
-  } else if (hash === "summary" || hash === "result" || hash === "answer-overview" || hash === "global" || hash === "process") summaryView(); else if (hash === "risks") risksView(); else if (hash === "limitations") { if (!professionalEvidenceHtml) summaryView(); limitationsView(); } else if (hash.startsWith("detail/")) detailView(decodeURIComponent(hash.slice(7))); else app.innerHTML = `<section class="state"><h2>화면을 찾을 수 없습니다.</h2><a class="button" href="#summary">처음으로</a></section>`;
+  } else if (hash === "summary" || hash === "result" || hash === "answer-overview" || hash === "global" || hash === "process" || hash === "measured-evidence" || hash === "principle-demos") summaryView(); else if (hash === "risks") risksView(); else if (hash === "limitations") { if (!professionalEvidenceHtml) summaryView(); limitationsView(); } else if (hash.startsWith("detail/")) detailView(decodeURIComponent(hash.slice(7))); else app.innerHTML = `<section class="state"><h2>화면을 찾을 수 없습니다.</h2><a class="button" href="#summary">처음으로</a></section>`;
   if (isEnglish) translateEnglish();
   finishRoute(hash);
 }
