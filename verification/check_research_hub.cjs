@@ -91,6 +91,96 @@ async function checkExampleReplay(page) {
  }
 }
 
+async function checkGuide(page) {
+ const start = page.locator('#guide-start');
+ const heading = page.locator('#guide-heading');
+ const status = page.getByRole('status');
+ const next = page.locator('#guide-next');
+ const previous = page.locator('#guide-prev');
+ const language = page.locator('#example-language');
+ const focused = locator => locator.evaluate(el => el === document.activeElement);
+ await page.locator('#example').selectOption('gap');
+ for (const lang of ['en', 'ko']) {
+  const en = lang === 'en';
+  await language.selectOption(lang);
+  await page.locator('#run').focus();
+  await page.keyboard.press('Tab');
+  assert.ok(await focused(start));
+  await page.keyboard.press('Enter');
+  assert.ok(await focused(heading));
+  assert.ok(await previous.isDisabled());
+  await status.filter({hasText:'5 / 5'}).waitFor();
+  assert.match(await page.locator('#guide-note').innerText(), en ? /denominator/ : /분모/);
+  await page.keyboard.press('Tab');
+  assert.ok(await focused(next));
+  await page.keyboard.press('Enter');
+  await status.filter({hasText:en ? 'probe contact unconfirmed' : '탐침 접촉 미확인'}).waitFor();
+  const gap = await status.innerText();
+  assert.match(gap, /4 \/ 5/);
+  await language.selectOption(en ? 'ko' : 'en');
+  await status.filter({hasText:en ? '탐침 접촉 미확인' : 'probe contact unconfirmed'}).waitFor();
+  assert.match(await heading.innerText(), /^2 \/ 3/);
+  await language.selectOption(lang);
+  await status.filter({hasText:gap}).waitFor();
+  await previous.press('Enter');
+  await status.filter({hasText:'5 / 5'}).waitFor();
+  await next.press('Enter');
+  await status.filter({hasText:gap}).waitFor();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await next.press('Enter');
+  assert.match(await heading.innerText(), /^3 \/ 3/);
+  assert.match(await page.locator('#guide-note').innerText(), en ? /reviewer/ : /담당자/);
+  assert.match(await status.innerText(), en ? /not been evaluated/ : /평가하지 않았/);
+  assert.equal(await next.innerText(), en ? 'Restart' : '다시 시작');
+  await next.press('Enter');
+  await status.filter({hasText:'5 / 5'}).waitFor();
+  await page.locator('#guide-exit').press('Enter');
+  assert.ok(await focused(start));
+  assert.ok(await heading.isHidden());
+  assert.equal(await page.locator('#example').inputValue(), 'gap');
+  await page.locator('#run').press('Enter');
+  await status.filter({hasText:gap}).waitFor();
+  assert.equal(await page.locator('#outputs article').count(), 5);
+  assert.equal(await status.count(), 1);
+ }
+ await page.locator('#example').selectOption('reference');
+}
+
+async function guideFaultChecks(browser) {
+ const page = await browser.newPage();
+ let release;
+ const gate = new Promise(resolve => { release = resolve; });
+
+ try {
+  await page.route('**/probe/model.mjs', async route => {
+   await gate;
+   await route.fulfill({status:404,body:'Synthetic missing module'});
+  });
+  await page.goto(new URL('/research-hub/index.html#examples',base).href);
+  const requested = page.waitForRequest(req => req.url().endsWith('/probe/model.mjs'));
+  await page.locator('#guide-start').click();
+  await requested;
+  await page.locator('#guide-next').click();
+  await page.locator('#example-language').selectOption('en');
+  assert.match(await page.getByRole('status').innerText(), /Running/);
+  await page.locator('#guide-exit').click();
+  const response = page.waitForResponse(res => res.url().endsWith('/probe/model.mjs'));
+  release();
+  await response;
+  // Wait for the previously started module promises to settle in the browser.
+  await page.evaluate(async () => {
+   await import('/probe/model.mjs').catch(() => {});
+   await new Promise(resolve => setTimeout(resolve, 0));
+  });
+  assert.equal(await page.getByRole('status').innerText(), 'Not run');
+  assert.equal(await page.locator('#outputs article').count(), 0);
+  await page.locator('#guide-start').click();
+  await page.getByRole('status').filter({hasText:'Module result unavailable'}).waitFor();
+  assert.equal(await page.locator('#guide-note').innerText(), '');
+  assert.doesNotMatch(await page.getByRole('status').innerText(), /5 \/ 5|4 \/ 5/);
+ } finally { release(); await page.close(); }
+}
+
 async function checkLabControls(page,route){
  const read=id=>page.locator('#'+id).innerText();
  const select=async v=>page.locator('#scenario').selectOption(v);
@@ -134,4 +224,4 @@ async function checkLabControls(page,route){
  return 0;
 }
 
-(async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.FABGUARD_BROWSER_PATH});const report=[];try{for(const width of [1366,390,360]){const context=await browser.newContext({viewport:{width,height:900}});await context.route('**/*',r=>new URL(r.request().url()).origin===base.origin?r.continue():r.abort());const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(new URL('/#summary',base).href);await page.locator('.cc-more summary').click();await page.locator('.cc-more a[href="/research-hub/index.html"]').click();await page.waitForURL('**/research-hub/index.html');await checkExampleReplay(page);await page.locator('#recorded article').first().waitFor();assert.equal(await page.locator('#recorded article').count(),2);assert.match(await page.locator('#recorded').innerText(),/126장/);assert.match(await page.locator('#recorded').innerText(),/84장/);assert.match(await page.locator('#recorded article').nth(1).innerText(),/평균 정밀도\(AP\) 0\.525 → 0\.398 하락/);await page.locator('#run').click();await page.locator('#outputs article').last().waitFor();assert.equal(await page.locator('#outputs [data-state="descriptive"]').count(),5);await page.locator('#example').selectOption('gap');assert.equal(await page.locator('#outputs article').count(),0);await page.locator('#run').click();await page.locator('#outputs [data-state="withheld"]').first().waitFor();assert.equal(await page.locator('#outputs [data-state="withheld"]').count(),4);assert.equal(await page.locator('#outputs [data-state="descriptive"]').count(),1);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:path.join(out,'hub-'+width+'.png'),fullPage:true});let directCases=0;for(const route of ['probe','tft','afm','nand','lam9600']){const href='/'+route+'/index.html';await page.locator('section article a[href="'+href+'"]').first().click();await page.waitForURL('**'+href);assert.ok((await page.locator('h1').innerText()).length>0);directCases+=await checkLabControls(page,route);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),route+' horizontal overflow');await page.getByRole('link',{name:'통합 연구실로 돌아가기',exact:true}).click();await page.waitForURL('**/research-hub/index.html');await page.locator('#run').click();await page.locator('#outputs article').last().waitFor();}assert.deepEqual(errors,[]);report.push({width,links:5,reference:5,withheld:4,directCases});await context.close();}report.push({faults:await faultChecks(browser)});}finally{await browser.close();fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2));}console.log(JSON.stringify(report));})().catch(e=>{console.error(e);process.exitCode=1;});
+(async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.FABGUARD_BROWSER_PATH});const report=[];try{for(const width of [1366,390,360]){const context=await browser.newContext({viewport:{width,height:900}});await context.route('**/*',r=>new URL(r.request().url()).origin===base.origin?r.continue():r.abort());const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(new URL('/#summary',base).href);await page.locator('.cc-more summary').click();await page.locator('.cc-more a[href="/research-hub/index.html"]').click();await page.waitForURL('**/research-hub/index.html');await checkExampleReplay(page);await checkGuide(page);await page.locator('#recorded article').first().waitFor();assert.equal(await page.locator('#recorded article').count(),2);assert.match(await page.locator('#recorded').innerText(),/126장/);assert.match(await page.locator('#recorded').innerText(),/84장/);assert.match(await page.locator('#recorded article').nth(1).innerText(),/평균 정밀도\(AP\) 0\.525 → 0\.398 하락/);await page.locator('#run').click();await page.locator('#outputs article').last().waitFor();assert.equal(await page.locator('#outputs [data-state="descriptive"]').count(),5);await page.locator('#example').selectOption('gap');assert.equal(await page.locator('#outputs article').count(),0);await page.locator('#run').click();await page.locator('#outputs [data-state="withheld"]').first().waitFor();assert.equal(await page.locator('#outputs [data-state="withheld"]').count(),4);assert.equal(await page.locator('#outputs [data-state="descriptive"]').count(),1);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:path.join(out,'hub-'+width+'.png'),fullPage:true});let directCases=0;for(const route of ['probe','tft','afm','nand','lam9600']){const href='/'+route+'/index.html';await page.locator('section article a[href="'+href+'"]').first().click();await page.waitForURL('**'+href);assert.ok((await page.locator('h1').innerText()).length>0);directCases+=await checkLabControls(page,route);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),route+' horizontal overflow');await page.getByRole('link',{name:'통합 연구실로 돌아가기',exact:true}).click();await page.waitForURL('**/research-hub/index.html');await page.locator('#run').click();await page.locator('#outputs article').last().waitFor();}assert.deepEqual(errors,[]);report.push({width,links:5,reference:5,withheld:4,directCases,guideLanguages:2});await context.close();}await guideFaultChecks(browser);report.push({faults:await faultChecks(browser),guideFailureAndCancellation:true});}finally{await browser.close();fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2));}console.log(JSON.stringify(report));})().catch(e=>{console.error(e);process.exitCode=1;});
