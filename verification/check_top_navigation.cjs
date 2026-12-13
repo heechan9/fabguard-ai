@@ -3,14 +3,17 @@ const assert=require('node:assert/strict');
 const {assertProfessionalDisclosure}=require('./check_professional_disclosure.cjs');
 const order=['summary','overview','smt','risks','secom','limitations'];
 async function assertTopNavigation(page,{scroll=true}={}){
- const inspect=()=>{
+ const inspect=top=>{
+  scrollTo({top,left:0,behavior:'instant'});
   const box=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height};};
   const header=document.querySelector('.topbar'),nav=document.querySelector('.cc-navigation');
   const items=[...nav.querySelectorAll(':scope > a,:scope > details > summary')].map(e=>({text:e.textContent.trim(),...box(e),font:parseFloat(getComputedStyle(e).fontSize),clip:e.scrollWidth>e.clientWidth+2,key:e.matches('a')?(e.dataset.route||new URL(e.href).hash.slice(1)||new URL(e.href).pathname.split('/')[1]):'more'}));
   return {header:box(header),position:getComputedStyle(header).position,items,width:innerWidth,scrollWidth:document.documentElement.scrollWidth,main:box(document.querySelector('main')),navOverflow:nav.scrollWidth>nav.clientWidth+2};
  };
- await page.evaluate(()=>scrollTo(0,0));await page.evaluate(()=>document.fonts.ready);
- const state=await page.evaluate(inspect);
+ // Measure settled geometry, not an intermediate frame of CSS smooth scrolling.
+ const jumpTo=top=>page.evaluate(y=>scrollTo({top:y,left:0,behavior:'instant'}),top);
+ await page.evaluate(()=>document.fonts.ready);
+ const state=await page.evaluate(inspect,0);
  assert.deepEqual(state.items.map(e=>e.key),[...order,'more']);
  assert.ok(['sticky','fixed'].includes(state.position),'header must remain at viewport top');
  assert.ok(state.header.y>=-1&&state.header.y<=2,JSON.stringify(state));
@@ -20,7 +23,7 @@ async function assertTopNavigation(page,{scroll=true}={}){
  for(const item of state.items){assert.ok(item.width>0&&item.height>0&&item.x>=-1&&item.right<=state.width+1,JSON.stringify(item));assert.ok(item.font>=11&&!item.clip,`readable unclipped navigation: ${JSON.stringify(item)}`);}
  const rows=new Set(state.items.map(e=>Math.round(e.y)));
  assert.ok(rows.size<=(state.width<=900?2:1),`navigation row count ${rows.size}`);
- if(scroll){await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));const after=await page.evaluate(inspect);assert.ok(after.header.y>=-1&&after.header.y<=2,'header stays at top after scroll');await page.evaluate(()=>scrollTo(0,0));}
+ if(scroll){const after=await page.evaluate(inspect,Number.MAX_SAFE_INTEGER);assert.ok(after.header.y>=-1&&after.header.y<=2,'header stays at top after scroll');await jumpTo(0);}
  return state;
 }
 async function assertIntroduction(page){

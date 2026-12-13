@@ -42,7 +42,8 @@ test('all easy-guide links resolve to existing public entry files or routes', ()
 test('guide integration preserves expert disclosure and adds no data execution', () => {
   const app = read('../../web/app.js');
   assert.match(app, /import \{ renderPublicGuide \} from "\.\/public-guide\.mjs"/);
-  assert.match(app, /app\.append\(professional\);\s*app\.querySelector\('\.hero'\)\?\.insertAdjacentHTML\('afterend', renderPublicGuide\(language\)\)/);
+  assert.ok(app.includes("section.matches('.hero, .home-review-evidence, .home-research-band')"), 'evidence and demos stay visible without opening expert details');
+  assert.match(app, /app\.append\(professional\);\s*app\.querySelector\('#principle-demos'\)\?\.insertAdjacentHTML\('afterend', renderPublicGuide\(language\)\)/);
   const source = read('../../web/public-guide.mjs');
   assert.doesNotMatch(source, /fetch\(|localStorage|sessionStorage|new Function|eval\(|import /);
   assert.doesNotMatch(source, /libfile_|drive\.google|claude\.ai|cohort_guard|PVD|2\.6153|63개/);
