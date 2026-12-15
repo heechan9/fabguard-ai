@@ -205,6 +205,28 @@ class FledgeOperationsTest(unittest.TestCase):
             later = processor.process_batch([], observed_at="2026-12-15T10:04:01Z")
             self.assertEqual([a["type"] for a in later["alerts"]], ["asset_disconnect"])
 
+    def test_duplicate_event_time_does_not_rearm_an_active_disconnect(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            store = JsonStateStore(Path(directory) / "state.json")
+            config = OperationsConfig()
+            reading = {"asset_code": "a", "user_ts": "2026-12-15T10:00:00Z",
+                       "reading": {"pressure": 1.0}}
+            processor = FledgeOperationsProcessor(config, store)
+            first = processor.process_batch([reading], observed_at="2026-12-15T10:03:00Z")
+            self.assertEqual([a["type"] for a in first["alerts"]], ["asset_disconnect"])
+
+            # Payload changes do not change the sample identity (asset + event time).
+            restarted = FledgeOperationsProcessor(config, store)
+            duplicate = {**reading, "reading": {"pressure": 2.0}}
+            replay = restarted.process_batch([duplicate], observed_at="2026-12-15T10:03:01Z")
+            self.assertEqual(replay["accepted_count"], 0)
+            self.assertEqual(replay["dead_letter_count"], 1)
+            self.assertIn("duplicate reading", replay["dead_letters"][0]["reason"])
+            self.assertEqual(replay["alerts"], [])
+            persisted = store.load()
+            self.assertEqual(persisted["last_seen"]["a"], "2026-12-15T10:00:00+00:00")
+            self.assertEqual(persisted["disconnect_alerted"], ["a"])
+
     def test_seen_retention_bounds_persisted_dedupe_state(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             store = JsonStateStore(Path(directory) / "state.json")
