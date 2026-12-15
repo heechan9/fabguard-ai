@@ -307,8 +307,12 @@ class FledgeOperationsProcessor:
                 record["event_time"] = event_time.isoformat()
                 accepted.append(record)
                 seen[sample_id] = event_time.isoformat()
-                last_seen[str(row["asset_code"])] = event_time.isoformat()
-                disconnect_alerted.discard(str(row["asset_code"]))
+                # Accepted backfill must not rewind freshness or rearm an active outage.
+                asset = str(row["asset_code"])
+                if asset not in last_seen or event_time > _utc(last_seen[asset]):
+                    last_seen[asset] = event_time.isoformat()
+                    if lateness <= self.config.disconnect_after_seconds:
+                        disconnect_alerted.discard(asset)
             except (FledgeContractError, ValueError, TypeError) as error:
                 raw = _json_safe_evidence(reading)
                 dead_letters.append({"index": index, "reason": str(error), "reading": raw})
