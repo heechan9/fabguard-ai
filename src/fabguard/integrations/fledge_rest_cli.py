@@ -15,7 +15,10 @@ from .fledge_rest import FledgeRestConfig, fetch_asset_readings
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Pull and validate readings from a Fledge REST API")
-    parser.add_argument("--base-url", required=True, help="Fledge base URL, for example http://localhost:8081")
+    parser.add_argument(
+        "--base-url", required=True,
+        help="Fledge base URL. Remote requests with a token require HTTPS (local example: http://localhost:8081).",
+    )
     parser.add_argument("--asset", required=True, help="Exact Fledge asset code")
     parser.add_argument("--limit", type=int, default=20)
     parser.add_argument("--observed-at", required=True, help="timezone-aware ISO 8601 poll time")
