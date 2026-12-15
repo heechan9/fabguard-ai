@@ -163,6 +163,48 @@ class FledgeOperationsTest(unittest.TestCase):
             self.assertEqual(recovery["alerts"], [])
             self.assertEqual([a["type"] for a in third["alerts"]], ["asset_disconnect"])
 
+    def test_last_seen_uses_latest_event_in_either_arrival_order(self) -> None:
+        for times in (("00", "04"), ("04", "00")):
+            with self.subTest(times=times), tempfile.TemporaryDirectory() as directory:
+                store = JsonStateStore(Path(directory) / "state.json")
+                processor = FledgeOperationsProcessor(OperationsConfig(), store)
+                rows = [
+                    {"asset_code": "a", "user_ts": f"2026-12-15T10:{minute}:00Z",
+                     "reading": {"pressure": 1.0}}
+                    for minute in times
+                ]
+                report = processor.process_batch(rows, observed_at="2026-12-15T10:04:00Z")
+                self.assertEqual(report["accepted_count"], 2)
+                self.assertEqual(report["alerts"], [])
+                self.assertEqual(store.load()["last_seen"]["a"], "2026-12-15T10:04:00+00:00")
+
+    def test_late_reading_after_restart_does_not_rewind_otherwise_fresh_asset(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            store = JsonStateStore(Path(directory) / "state.json")
+            now = "2026-12-15T10:04:00Z"
+            fresh = {"asset_code": "a", "user_ts": now, "reading": {"pressure": 1.0}}
+            old = {**fresh, "user_ts": "2026-12-15T10:00:00Z"}
+            FledgeOperationsProcessor(OperationsConfig(), store).process_batch([fresh], observed_at=now)
+            processor = FledgeOperationsProcessor(OperationsConfig(), store)
+            report = processor.process_batch([old, {**old, "asset_code": "b"}], observed_at=now)
+            self.assertEqual(report["accepted_count"], 2)
+            self.assertEqual([a["asset_code"] for a in report["alerts"]], ["b"])
+
+    def test_stale_backfill_does_not_rearm_disconnect_until_fresh_recovery(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            store = JsonStateStore(Path(directory) / "state.json")
+            processor = FledgeOperationsProcessor(OperationsConfig(), store)
+            now = "2026-12-15T10:04:00Z"
+            old = {"asset_code": "a", "user_ts": "2026-12-15T10:00:00Z",
+                   "reading": {"pressure": 1.0}}
+            self.assertEqual(len(processor.process_batch([old], observed_at=now)["alerts"]), 1)
+            delayed = {**old, "user_ts": "2026-12-15T10:01:00Z"}
+            self.assertEqual(processor.process_batch([delayed], observed_at=now)["alerts"], [])
+            boundary = {**old, "user_ts": "2026-12-15T10:02:00Z"}
+            self.assertEqual(processor.process_batch([boundary], observed_at=now)["alerts"], [])
+            later = processor.process_batch([], observed_at="2026-12-15T10:04:01Z")
+            self.assertEqual([a["type"] for a in later["alerts"]], ["asset_disconnect"])
+
     def test_seen_retention_bounds_persisted_dedupe_state(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             store = JsonStateStore(Path(directory) / "state.json")
