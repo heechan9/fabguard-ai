@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit, urlunsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 
 class FledgeRestError(RuntimeError):
@@ -22,9 +23,13 @@ class _RejectRedirects(HTTPRedirectHandler):
 
 
 _NO_REDIRECT_OPENER = build_opener(_RejectRedirects())
+_LOCAL_OPENER = build_opener(ProxyHandler({}), _RejectRedirects())
 
 
 def _open_without_redirects(request: Request, *, timeout: float):
+    # Authenticated HTTP is local only. Never pass its token to a system proxy.
+    if request.type == "http" and request.has_header("Authorization"):
+        return _LOCAL_OPENER.open(request, timeout=timeout)
     return _NO_REDIRECT_OPENER.open(request, timeout=timeout)
 
 
@@ -88,6 +93,11 @@ def fetch_asset_readings(
     url = f"{base}/fledge/asset/{quote(asset_code.strip(), safe='')}?limit={limit}"
     headers = {"Accept": "application/json"}
     if config.auth_token is not None:
+        endpoint = urlsplit(base)
+        if endpoint.scheme == "http" and not re.fullmatch(
+            r"(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]{1,5})?", endpoint.netloc.lower()
+        ):
+            raise FledgeRestError("Authenticated remote Fledge requests require HTTPS")
         headers["authorization"] = config.auth_token
     request = Request(url, headers=headers, method="GET")
     try:
@@ -96,6 +106,7 @@ def fetch_asset_readings(
     except FledgeRestError:
         raise
     except HTTPError as error:
+        error.close()
         raise FledgeRestError(f"Fledge HTTP request failed with status {error.code}") from error
     except (URLError, OSError, TimeoutError) as error:
         raise FledgeRestError("Fledge REST endpoint is unavailable") from error

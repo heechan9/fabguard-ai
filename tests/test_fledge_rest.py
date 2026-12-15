@@ -6,6 +6,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from unittest.mock import MagicMock, patch
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -75,6 +76,40 @@ class FledgeRestTest(unittest.TestCase):
             )
         self.assertEqual(report["accepted_count"], 2)
         self.assertEqual(report["dead_letter_count"], 0)
+
+    def test_remote_http_token_is_rejected_before_opening_a_connection(self):
+        opener = MagicMock()
+        for host in ("fledge.example", "192.0.2.1:8081", "localhost.example", "[2001:db8::1]"):
+            with self.subTest(host=host), self.assertRaisesRegex(FledgeRestError, "HTTPS") as error:
+                fetch_asset_readings(
+                    FledgeRestConfig(f"http://{host}/api", auth_token="test-token"), "etch", opener=opener
+                )
+            self.assertNotIn("test-token", str(error.exception))
+        opener.assert_not_called()
+
+    def test_remote_https_and_anonymous_http_preserve_authentication_behavior(self):
+        for url, token in (("https://fledge.example/api", "test-token"), ("http://fledge.example", None)):
+            with self.subTest(url=url):
+                opener = MagicMock()
+                response = opener.return_value.__enter__.return_value
+                response.headers = {}
+                response.read.return_value = b"[]"
+                fetch_asset_readings(FledgeRestConfig(url, auth_token=token), "etch", opener=opener)
+                request = opener.call_args.args[0]
+                self.assertEqual(request.get_header("Authorization"), token)
+                self.assertEqual(request.full_url, f"{url}/fledge/asset/etch?limit=20")
+
+    def test_authenticated_loopback_http_uses_direct_transport(self):
+        with patch("fabguard.integrations.fledge_rest._LOCAL_OPENER") as direct:
+            response = direct.open.return_value.__enter__.return_value
+            response.headers = {}
+            response.read.return_value = b"[]"
+            for host in ("localhost:8081", "127.0.0.1", "[::1]:8081"):
+                with self.subTest(host=host):
+                    direct.open.reset_mock()
+                    fetch_asset_readings(FledgeRestConfig(f"http://{host}", auth_token="test-token"), "etch")
+                    direct.open.assert_called_once()
+                    self.assertEqual(direct.open.call_args.args[0].get_header("Authorization"), "test-token")
 
     def test_malformed_and_oversized_responses_fail_closed(self):
         _Handler.response_payload = {"rows": []}
