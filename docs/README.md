@@ -104,6 +104,7 @@
 
 ## 감사·연구 참고
 
+- [점검 결과를 언제 믿고 쓸 수 있을까?](research/INSPECTION_AND_RECOVERY_EXAMPLES.md) — 합성 점검·측정 예제와 JSON 보고서 복구 시험
 - [Fledge 병합 후 감사](audits/FLEDGE_POST_MERGE_JULES_AUDIT.md)
 - [중동 PV 스트레스 연구 노트](research/MIDDLE_EAST_PV_STRESS_NOTES.md)
 
