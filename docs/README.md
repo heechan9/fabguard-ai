@@ -104,6 +104,7 @@
 
 ## 감사·연구 참고
 
+- [설비 경보와 과거 검사 기록을 다시 판단하는 네 가지 예제](research/SYNTHETIC_EQUIPMENT_REVIEW.md) — 정비 일정, 늦은 충돌, 모델 세대, SQLite 조회 비용을 합성 입력으로 검증
 - [점검 결과를 언제 믿고 쓸 수 있을까?](research/INSPECTION_AND_RECOVERY_EXAMPLES.md) — 합성 점검·측정 예제와 JSON 보고서 복구 시험
 - [Fledge 병합 후 감사](audits/FLEDGE_POST_MERGE_JULES_AUDIT.md)
 - [중동 PV 스트레스 연구 노트](research/MIDDLE_EAST_PV_STRESS_NOTES.md)
