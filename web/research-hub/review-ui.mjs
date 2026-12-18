@@ -1,0 +1,54 @@
+import {compare} from './review.mjs';
+
+const titles = ['① 종합 점수 차이', '② 일대일 최소 점수 차이', '③ 정상 예측 검토 유지 + ②'];
+const budget = document.getElementById('review-budget');
+const truth = document.getElementById('review-truth');
+
+function element(tag, text) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  return node;
+}
+
+function render() {
+  const k = Number(budget.value);
+  const {rows, results, wrong} = compare(k, truth.value);
+  const cards = results.map(({ids, caught, missed, falseNormal}, i) => {
+    const card = document.createElement('article');
+    const strip = document.createElement('div');
+    strip.className = 'review-strip';
+    strip.setAttribute('aria-hidden','true');
+    for (const {id, prediction, truth} of rows) {
+      const cell = element('span', id);
+      if (ids.includes(id)) cell.classList.add('picked');
+      if (prediction !== truth) cell.classList.add('wrong');
+      cell.append(element('b', prediction !== truth ? '×' : '·'));
+      strip.append(cell);
+    }
+    const score = element('p', '오답 포착 ');
+    score.append(element('strong', caught + ' / ' + wrong));
+    card.append(element('h3', titles[i]), strip, score,
+      element('p', '검토 순서  ' + ids.join(' → ')),
+      element('p', '검토 밖 오답 ' + missed + '개 · 그중 정상 오인 ' + falseNormal + '개'));
+    return card;
+  });
+  document.getElementById('review-results').replaceChildren(...cards);
+  document.getElementById('review-rows').replaceChildren(...rows.map(row => {
+    const tr = document.createElement('tr');
+    if (row.prediction !== row.truth) tr.className = 'wrong';
+    const id = element('th', row.id);
+    id.scope = 'row';
+    tr.append(id, ...[row.prediction, row.truth, row.gap.toFixed(3), row.margin.toFixed(3)]
+      .map(value => element('td', value)));
+    return tr;
+  }));
+  const counts = results.map(result => result.caught).join(' · ');
+  document.getElementById('review-summary').textContent =
+    rows.length + '개 중 ' + k + '개 재검토. 전체 오답 ' + wrong + '개 중 ① ② ③ 순서로 ' + counts + '개 포착';
+}
+
+render();
+for (const control of [budget, truth]) {
+  control.addEventListener('change', render);
+  control.disabled = false;
+}

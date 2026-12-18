@@ -2,3 +2,29 @@
 #examples [hidden]{display:none}
 #guide-heading{margin-bottom:0}
 #guide-nav .controls button:disabled{opacity:.6;cursor:default}
+
+#review { font-variant-numeric:tabular-nums; word-break:keep-all; overflow-wrap:anywhere }
+#review .eyebrow { margin-top:0 }
+#review .controls { max-width:30rem }
+#review .controls label { min-width:0 }
+#review-summary { color:#8ef0bd; font-weight:600 }
+#review-results { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,294px),1fr)); gap:12px }
+#review-results article { padding:14px; background:#0a2119; border:1px solid #396653; border-radius:10px }
+#review-results h3 { margin:0; font-size:1rem }
+#review-results p { margin:6px 0 0 }
+#review-results strong { font-size:1.35rem; color:#8ef0bd }
+.review-strip { display:grid; grid-template-columns:repeat(8,1fr); gap:4px; margin-top:12px }
+.review-strip span { display:grid; text-align:center; color:#b8d4c4; border:1px solid transparent; border-radius:6px; font-size:.875rem }
+.review-strip .picked { border-color:#8ef0bd; background:#173c30; color:#eef9f1 }
+.review-strip b { line-height:1.25 }
+.review-strip .wrong, #review tr.wrong { color:#ffdb8b }
+#review .review-note { color:#b8d4c4; font-size:.92rem }
+#review summary { cursor:pointer; padding:10px 0; color:#8ef0bd; min-height:44px }
+#review summary:focus-visible { outline:3px solid #ffdb8b }
+#review table { min-width:0; text-align:center }
+#review th, #review td { padding:6px 2px; white-space:normal }
+@media(max-width:480px) {
+  #review table { font-size:.85rem }
+  #review-results article { padding:10px }
+  .review-strip { gap:2px; margin-top:6px }
+}
