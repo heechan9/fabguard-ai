@@ -1,4 +1,4 @@
-import {compare} from './review.mjs';
+import {compare, inputs} from './review.mjs';
 
 const titles = ['① 종합 점수 차이', '② 일대일 최소 점수 차이', '③ 정상 예측 검토 유지 + ②'];
 const budget = document.getElementById('review-budget');
@@ -13,6 +13,15 @@ function element(tag, text) {
 function render() {
   const k = Number(budget.value);
   const {rows, results, wrong} = compare(k, truth.value);
+  document.getElementById('review-title').textContent = '같은 ' + k + '개를 다시 봐도';
+  document.getElementById('review-denominator').textContent =
+    '전체 오답 ' + wrong + '개 중 각 재검토 목록에 포함된 수';
+  const countsList = document.getElementById('review-counts');
+  countsList.replaceChildren(...results.slice(0, 2).map(({caught}, i) => {
+    const item = document.createElement('div');
+    item.append(element('dt', '방식 ' + (i + 1)), element('dd', caught + '개'));
+    return item;
+  }));
   const cards = results.map(({ids, caught, missed, falseNormal}, i) => {
     const card = document.createElement('article');
     const strip = document.createElement('div');
@@ -47,7 +56,16 @@ function render() {
     '합성 시료 ' + rows.length + '개 중 ' + k + '개 재검토. 전체 오답 ' + wrong + '개 중 재검토 목록에 포함된 오답은 ' + counts + '입니다.';
 }
 
-render();
+const tiles = document.getElementById('review-samples');
+tiles.replaceChildren(...inputs.map(([id]) => element('li', id)));
+const show = document.getElementById('review-show');
+show.addEventListener('click', () => {
+  document.getElementById('review-intro').hidden = true;
+  document.getElementById('review-example').hidden = false;
+  render();
+  document.getElementById('review-title').focus();
+});
+show.disabled = false;
 for (const control of [budget, truth]) {
   control.addEventListener('change', render);
   control.disabled = false;

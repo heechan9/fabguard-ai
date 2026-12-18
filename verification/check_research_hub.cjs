@@ -73,12 +73,37 @@ async function checkReview(page) {
  assert.equal(await summary.getAttribute('aria-live'), 'polite');
  assert.equal(await summary.getAttribute('aria-atomic'), 'true');
  await page.locator('a[href="#review"]').click();
+ assert.equal(new URL(page.url()).hash, '#review');
+ await page.reload(); // Reopen the same public deep link as a fresh entry.
+ const show = review.getByRole('button', {name:'예시 보기'});
+ await show.waitFor();
+ assert.equal(await review.locator('#review-title').innerText(), '8개 중 2개만 다시 본다면?');
+ assert.deepEqual(await review.locator('#review-samples li').allTextContents(), ['01','02','03','04','05','06','07','08']);
+ assert.ok(await review.locator('#review-example').isHidden());
+ assert.equal(await summary.innerText(), '');
+ const heading = review.locator('#review-title');
+ const details = review.getByText('자세히 보기', {exact:true});
+ const focused = control => control.evaluate(el => el === document.activeElement && el.matches(':focus-visible'));
+ await page.keyboard.press('Tab');
+ assert.ok(await focused(show));
+ await page.keyboard.press('Enter');
+ assert.ok(await focused(heading));
+ assert.ok(await show.isHidden());
+ assert.ok(await review.locator('#review-budget').isHidden());
+ assert.equal(await heading.innerText(), '같은 2개를 다시 봐도');
+ assert.equal(await review.locator('#review-denominator').innerText(), '전체 오답 3개 중 각 재검토 목록에 포함된 수');
+ assert.deepEqual(await review.locator('#review-counts dd').allInnerTexts(), ['1개','2개']);
+ await page.keyboard.press('Tab');
+ assert.ok(await focused(details));
+ await page.keyboard.press('Enter');
+ assert.ok(await focused(details));
  const budget = review.locator('#review-budget');
  const truth = review.locator('#review-truth');
- const focused = control => control.evaluate(el => el === document.activeElement && el.matches(':focus-visible'));
  const queues = () => review.getByText(/^검토 순서/).allInnerTexts();
  const checkCounts = async (k, counts) => {
   const methods = ['① 종합 점수 차이', '② 일대일 최소 점수 차이', '③ 정상 예측 검토 유지 + ②'];
+  assert.equal(await heading.innerText(), '같은 ' + k + '개를 다시 봐도');
+  assert.deepEqual(await review.locator('#review-counts dd').allInnerTexts(), counts.slice(0,2).map(n => n + '개'));
   const breakdown = methods.map((method, i) => method + ' ' + counts[i] + '개').join(', ');
   assert.equal(await summary.innerText(),
    '합성 시료 8개 중 ' + k + '개 재검토. 전체 오답 3개 중 재검토 목록에 포함된 오답은 ' + breakdown + '입니다.');
@@ -109,11 +134,17 @@ async function checkReview(page) {
  assert.deepEqual(await queues(), initialQueues);
  assert.deepEqual(await review.locator('.picked').evaluateAll(nodes => nodes.map(n => n.firstChild.data)),
   ['01','02','03','04','01','03']);
- await review.locator('summary').click();
+ await review.getByText('시료별 점수와 선택 규칙 보기', {exact:true}).click();
  assert.equal(await review.locator('tbody tr').count(), 8);
  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
- await review.locator('summary').click();
+ await review.getByText('시료별 점수와 선택 규칙 보기', {exact:true}).click();
  await budget.selectOption('2');
+ await details.press('Enter');
+ assert.ok(await focused(details));
+ assert.ok(await truth.isHidden());
+ assert.deepEqual(await review.locator('#review-counts dd').allInnerTexts(), ['2개','0개']);
+ await details.press('Enter');
+ assert.equal(await truth.inputValue(), 'second');
  await truth.selectOption('first');
  assert.equal(await page.locator('#status').innerText(), previous);
 }
