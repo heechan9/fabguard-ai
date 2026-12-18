@@ -33,6 +33,9 @@ jobs:
           PYTHONPATH: src
         run: python -m unittest discover -s tests -v
 
+      - name: Check synthetic training cutoff
+        run: node tests/synthetic_as_of_training.mjs
+
       - name: Check web JavaScript syntax
         run: node --check web/app.js
 
