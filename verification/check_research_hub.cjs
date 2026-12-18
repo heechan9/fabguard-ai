@@ -66,6 +66,63 @@ async function faultChecks(browser){
 
 }
 
+async function checkLotTrace(page) {
+ const trace = page.locator('#lot-trace');
+ const toggle = trace.locator('summary');
+ const step = trace.locator('#lot-step');
+ const note = trace.locator('#lot-note');
+ const scenario = trace.getByLabel('재검사 기록 예시');
+ const next = trace.getByRole('button');
+ const focused = locator => locator.evaluate(el => el === document.activeElement);
+ const reviewOutput = page.locator('#review-results');
+ const snapshot = await reviewOutput.innerText();
+ const summary = await page.locator('#review-summary').innerText();
+ const practice = await page.locator('#status').innerText();
+
+ await page.locator('#review-truth').focus();
+ await page.keyboard.press('Tab');
+ assert.ok(await focused(toggle));
+ await page.keyboard.press('Enter');
+ assert.match(await trace.innerText(), /DEMO-01 · 시료 S-01/);
+ assert.match(await trace.innerText(), /M-01 · 막 두께 108 µm/);
+
+ for (const missing of [false, true]) {
+  assert.equal(await step.innerText(), '1. 점검 추천');
+  assert.match(await note.innerText(), /105 µm.*최종 판정은 미확정/);
+  assert.ok(await scenario.isHidden());
+  await page.keyboard.press('Tab');
+  assert.ok(await focused(next));
+  await page.keyboard.press('Enter');
+  assert.equal(await step.innerText(), '2. 검사 담당자 재검사');
+  assert.ok(await focused(step));
+  await page.keyboard.press('Tab');
+  assert.ok(await focused(scenario));
+  assert.equal(await scenario.inputValue(), 'complete');
+  if (missing) await page.keyboard.press('ArrowDown');
+  assert.match(await note.innerText(), missing ? /R-01에 막 두께 값이 없습니다/ : /R-01에 107 µm/);
+  assert.match(await note.innerText(), /최종 판정은 미확정/);
+  await page.keyboard.press('Tab');
+  assert.ok(await focused(next));
+  await page.keyboard.press('Enter');
+  assert.equal(await step.innerText(), '3. 품질 엔지니어 판정 기록');
+  assert.ok(await focused(step));
+  assert.ok(await scenario.isHidden());
+  assert.match(await note.innerText(), missing ? /R-01.*S-01의 판정을 보류.*재측정을 요청/ : /M-01과 R-01.*107 µm.*S-01.*기준 이탈/);
+  if (missing) assert.doesNotMatch(await note.innerText(), /107 µm|기준 이탈/);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await page.keyboard.press('Tab');
+  assert.equal(await next.innerText(), '처음부터 보기');
+  assert.ok(await focused(next));
+  await page.keyboard.press('Enter');
+  assert.ok(await focused(step));
+ }
+ await toggle.press('Enter');
+ assert.ok(await step.isHidden());
+ assert.equal(await reviewOutput.innerText(), snapshot);
+ assert.equal(await page.locator('#review-summary').innerText(), summary);
+ assert.equal(await page.locator('#status').innerText(), practice);
+}
+
 async function checkReview(page) {
  const previous = await page.locator('#status').innerText();
  const review = page.locator('#review');
@@ -89,6 +146,7 @@ async function checkReview(page) {
  await page.keyboard.press('Enter');
  assert.ok(await focused(heading));
  assert.ok(await show.isHidden());
+ assert.ok(await page.locator('#lot-trace summary').isHidden());
  assert.ok(await review.locator('#review-budget').isHidden());
  assert.equal(await heading.innerText(), '같은 2개를 다시 봐도');
  assert.equal(await review.locator('#review-denominator').innerText(), '전체 오답 3개 중 각 재검토 목록에 포함된 수');
@@ -146,6 +204,7 @@ async function checkReview(page) {
  await details.press('Enter');
  assert.equal(await truth.inputValue(), 'second');
  await truth.selectOption('first');
+ await checkLotTrace(page);
  assert.equal(await page.locator('#status').innerText(), previous);
 }
 

@@ -70,3 +70,39 @@ for (const control of [budget, truth]) {
   control.addEventListener('change', render);
   control.disabled = false;
 }
+
+// Replay fixed records for one synthetic sample. Navigation never creates a decision.
+const lotStep = document.getElementById('lot-step');
+const lotNote = document.getElementById('lot-note');
+const lotNext = document.getElementById('lot-next');
+const lotScenario = document.getElementById('lot-scenario');
+const scenarioLabel = document.getElementById('lot-scenario-label');
+const recommendation = lotNote.textContent;
+const stepTitles = [lotStep.textContent, '2. 검사 담당자 재검사', '3. 품질 엔지니어 판정 기록'];
+const nextLabels = [lotNext.textContent, '엔지니어 기록 보기', '처음부터 보기'];
+const lotRecords = {
+  complete: [
+    recommendation,
+    '검사 담당자가 같은 시료의 막 두께를 다시 측정해 R-01에 107 µm를 기록했습니다. 엔지니어 검토 전까지 최종 판정은 미확정입니다.',
+    '품질 엔지니어는 M-01과 R-01을 대조하고, 재검사값 107 µm도 예시 상한을 넘은 것을 확인했습니다. S-01의 최종 판정을 “기준 이탈”로 기록했습니다.',
+  ],
+  missing: [
+    recommendation,
+    '검사 담당자의 재검사 기록 R-01에 막 두께 값이 없습니다. 같은 시료를 다시 확인해야 하며 최종 판정은 미확정입니다.',
+    '품질 엔지니어는 R-01에 재검사값이 없어 S-01의 판정을 보류하고 재측정을 요청했습니다. 최종 합격·불합격은 미확정입니다.',
+  ],
+};
+let lotStage = 0;
+
+lotScenario.addEventListener('change', () => {
+  lotNote.textContent = lotRecords[lotScenario.value][lotStage];
+});
+lotNext.addEventListener('click', () => {
+  lotStage = (lotStage + 1) % stepTitles.length;
+  if (lotStage === 0) lotScenario.value = 'complete';
+  scenarioLabel.hidden = lotStage !== 1;
+  lotStep.textContent = stepTitles[lotStage];
+  lotNote.textContent = lotRecords[lotScenario.value][lotStage];
+  lotNext.textContent = nextLabels[lotStage];
+  lotStep.focus();
+});
