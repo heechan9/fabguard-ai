@@ -66,10 +66,44 @@ async function faultChecks(browser){
 
 }
 
+async function checkReview(page) {
+ const previous = await page.locator('#status').innerText();
+ const review = page.locator('#review');
+ const summary = review.getByRole('status');
+ assert.equal(await summary.getAttribute('aria-live'), 'polite');
+ assert.equal(await summary.getAttribute('aria-atomic'), 'true');
+ await page.locator('a[href="#review"]').click();
+ const budget = review.locator('#review-budget');
+ const truth = review.locator('#review-truth');
+ await budget.selectOption('2');
+ await truth.selectOption('first');
+ assert.match(await summary.innerText(), /1 · 2 · 2개 포착/);
+ assert.equal(await review.locator('article').count(), 3);
+ const selected = () => review.locator('.picked').evaluateAll(nodes => nodes.map(n => n.firstChild.data));
+ assert.deepEqual(await selected(), ['01','02','03','04','01','03']);
+ await truth.selectOption('second');
+ assert.match(await summary.innerText(), /2 · 0 · 1개 포착/);
+ assert.deepEqual(await selected(), ['01','02','03','04','01','03']);
+ await budget.selectOption('3');
+ assert.match(await summary.innerText(), /3개 재검토/);
+ assert.equal(await review.locator('.picked').count(), 9);
+ await review.locator('summary').click();
+ assert.equal(await review.locator('tbody tr').count(), 8);
+ assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+ await review.locator('summary').click();
+ await budget.selectOption('2');
+ await truth.selectOption('first');
+ assert.equal(await page.locator('#status').innerText(), previous);
+}
+
 async function checkExampleReplay(page) {
  const button = page.locator('#run');
  const status = page.locator('#status');
- assert.equal(await page.locator('[aria-live], [role="status"]').count(), 1);
+ const live = '[aria-live], [role="status"]';
+ assert.equal(await page.locator(live).count(), 2);
+ assert.equal(await page.locator('#examples').locator(live).count(), 1);
+ assert.equal(await page.locator('#review').locator(live).count(), 1);
+ await checkReview(page);
  for (const [lang, reason] of [['en','probe contact unconfirmed'], ['ko','탐침 접촉 미확인']]) {
   await page.locator('#example-language').selectOption(lang);
   for (const mode of ['reference','gap','gap','reference']) {
@@ -94,7 +128,7 @@ async function checkExampleReplay(page) {
 async function checkGuide(page) {
  const start = page.locator('#guide-start');
  const heading = page.locator('#guide-heading');
- const status = page.getByRole('status');
+ const status = page.locator('#examples').getByRole('status');
  const next = page.locator('#guide-next');
  const previous = page.locator('#guide-prev');
  const language = page.locator('#example-language');
@@ -142,6 +176,7 @@ async function checkGuide(page) {
   await status.filter({hasText:gap}).waitFor();
   assert.equal(await page.locator('#outputs article').count(), 5);
   assert.equal(await status.count(), 1);
+  assert.match(await page.locator('#review-summary').innerText(), /1 · 2 · 2개 포착/);
  }
  await page.locator('#example').selectOption('reference');
 }
@@ -162,7 +197,7 @@ async function guideFaultChecks(browser) {
   await requested;
   await page.locator('#guide-next').click();
   await page.locator('#example-language').selectOption('en');
-  assert.match(await page.getByRole('status').innerText(), /Running/);
+  assert.match(await page.locator('#examples').getByRole('status').innerText(), /Running/);
   await page.locator('#guide-exit').click();
   const response = page.waitForResponse(res => res.url().endsWith('/probe/model.mjs'));
   release();
@@ -172,12 +207,12 @@ async function guideFaultChecks(browser) {
    await import('/probe/model.mjs').catch(() => {});
    await new Promise(resolve => setTimeout(resolve, 0));
   });
-  assert.equal(await page.getByRole('status').innerText(), 'Not run');
+  assert.equal(await page.locator('#examples').getByRole('status').innerText(), 'Not run');
   assert.equal(await page.locator('#outputs article').count(), 0);
   await page.locator('#guide-start').click();
-  await page.getByRole('status').filter({hasText:'Module result unavailable'}).waitFor();
+  await page.locator('#examples').getByRole('status').filter({hasText:'Module result unavailable'}).waitFor();
   assert.equal(await page.locator('#guide-note').innerText(), '');
-  assert.doesNotMatch(await page.getByRole('status').innerText(), /5 \/ 5|4 \/ 5/);
+  assert.doesNotMatch(await page.locator('#examples').getByRole('status').innerText(), /5 \/ 5|4 \/ 5/);
  } finally { release(); await page.close(); }
 }
 
