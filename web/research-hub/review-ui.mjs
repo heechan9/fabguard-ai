@@ -25,8 +25,8 @@ function render() {
       cell.append(element('b', prediction !== truth ? '×' : '·'));
       strip.append(cell);
     }
-    const score = element('p', '오답 포착 ');
-    score.append(element('strong', caught + ' / ' + wrong));
+    const score = element('p', '재검토 목록에 포함된 오답 ');
+    score.append(element('strong', caught + '개 / 전체 오답 ' + wrong + '개'));
     card.append(element('h3', titles[i]), strip, score,
       element('p', '검토 순서  ' + ids.join(' → ')),
       element('p', '검토 밖 오답 ' + missed + '개 · 그중 정상 오인 ' + falseNormal + '개'));
@@ -42,9 +42,9 @@ function render() {
       .map(value => element('td', value)));
     return tr;
   }));
-  const counts = results.map(result => result.caught).join(' · ');
+  const counts = results.map((result, i) => titles[i] + ' ' + result.caught + '개').join(', ');
   document.getElementById('review-summary').textContent =
-    rows.length + '개 중 ' + k + '개 재검토. 전체 오답 ' + wrong + '개 중 ① ② ③ 순서로 ' + counts + '개 포착';
+    '합성 시료 ' + rows.length + '개 중 ' + k + '개 재검토. 전체 오답 ' + wrong + '개 중 재검토 목록에 포함된 오답은 ' + counts + '입니다.';
 }
 
 render();

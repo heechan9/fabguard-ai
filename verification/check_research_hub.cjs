@@ -75,18 +75,40 @@ async function checkReview(page) {
  await page.locator('a[href="#review"]').click();
  const budget = review.locator('#review-budget');
  const truth = review.locator('#review-truth');
- await budget.selectOption('2');
- await truth.selectOption('first');
- assert.match(await summary.innerText(), /1 · 2 · 2개 포착/);
+ const focused = control => control.evaluate(el => el === document.activeElement && el.matches(':focus-visible'));
+ const queues = () => review.getByText(/^검토 순서/).allInnerTexts();
+ const checkCounts = async (k, counts) => {
+  const methods = ['① 종합 점수 차이', '② 일대일 최소 점수 차이', '③ 정상 예측 검토 유지 + ②'];
+  const breakdown = methods.map((method, i) => method + ' ' + counts[i] + '개').join(', ');
+  assert.equal(await summary.innerText(),
+   '합성 시료 8개 중 ' + k + '개 재검토. 전체 오답 3개 중 재검토 목록에 포함된 오답은 ' + breakdown + '입니다.');
+  assert.deepEqual(await review.locator('article p').filter({hasText:'재검토 목록에 포함된 오답'}).allInnerTexts(),
+   counts.map(n => '재검토 목록에 포함된 오답 ' + n + '개 / 전체 오답 3개'));
+  assert.equal(await page.locator('#status').innerText(), previous);
+ };
  assert.equal(await review.locator('article').count(), 3);
- const selected = () => review.locator('.picked').evaluateAll(nodes => nodes.map(n => n.firstChild.data));
- assert.deepEqual(await selected(), ['01','02','03','04','01','03']);
- await truth.selectOption('second');
- assert.match(await summary.innerText(), /2 · 0 · 1개 포착/);
- assert.deepEqual(await selected(), ['01','02','03','04','01','03']);
- await budget.selectOption('3');
- assert.match(await summary.innerText(), /3개 재검토/);
+ await checkCounts(2, [1,2,2]);
+ const initialQueues = await queues();
+ assert.deepEqual(initialQueues, ['검토 순서 01 → 02','검토 순서 03 → 04','검토 순서 01 → 03']);
+ await page.keyboard.press('Tab');
+ assert.ok(await focused(budget));
+ await page.keyboard.press('ArrowDown');
+ assert.ok(await focused(budget));
+ assert.equal(await budget.inputValue(), '3');
+ await checkCounts(3, [2,3,3]);
  assert.equal(await review.locator('.picked').count(), 9);
+ await page.keyboard.press('ArrowUp');
+ assert.equal(await budget.inputValue(), '2');
+ await checkCounts(2, [1,2,2]);
+ await page.keyboard.press('Tab');
+ assert.ok(await focused(truth));
+ await page.keyboard.press('ArrowDown');
+ assert.ok(await focused(truth));
+ assert.equal(await truth.inputValue(), 'second');
+ await checkCounts(2, [2,0,1]);
+ assert.deepEqual(await queues(), initialQueues);
+ assert.deepEqual(await review.locator('.picked').evaluateAll(nodes => nodes.map(n => n.firstChild.data)),
+  ['01','02','03','04','01','03']);
  await review.locator('summary').click();
  assert.equal(await review.locator('tbody tr').count(), 8);
  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
@@ -176,7 +198,7 @@ async function checkGuide(page) {
   await status.filter({hasText:gap}).waitFor();
   assert.equal(await page.locator('#outputs article').count(), 5);
   assert.equal(await status.count(), 1);
-  assert.match(await page.locator('#review-summary').innerText(), /1 · 2 · 2개 포착/);
+  assert.match(await page.locator('#review-summary').innerText(), /전체 오답 3개 중 재검토 목록에 포함된 오답은 ① 종합 점수 차이 1개, ② 일대일 최소 점수 차이 2개, ③ 정상 예측 검토 유지 \+ ② 2개/);
  }
  await page.locator('#example').selectOption('reference');
 }
