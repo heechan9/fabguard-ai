@@ -79,6 +79,7 @@
 | [SMT 3D](https://fabguard-ai.vercel.app/smt/index.html) · [OHT 이송](https://fabguard-ai.vercel.app/oht/) | 실장기 내부 부품과 작동 순서, 천장 이송 장치의 이동 과정. 모든 장비의 내부 분해도가 구현된 것은 아닙니다. |
 
 - **배포·검증:** [#275](https://github.com/heechan9/fabguard-ai/pull/275)로 병합한 통합 웹데모는 [`e68c837`](https://github.com/heechan9/fabguard-ai/commit/e68c8379dbda362f1e94640f21221d14102f55ca) 기준 운영 주소 연결을 확인했습니다. 운영 주소 8개가 응답했고 Chrome에서 대시보드의 합성 예제 두 묶음을 실행했습니다. 병합 전 후보 `fa0b128`에서는 [GitHub Actions 11종](https://github.com/heechan9/fabguard-ai/pull/275/checks)이 통과했습니다. Android 실기기 손동작은 미검증입니다. 이전 정상 배포 [`bcb267b`](https://github.com/heechan9/fabguard-ai/commit/bcb267b42e349beb6fa4aae66e6ed3c4b6a6b3c8)는 롤백 기준이며, 롤백은 실행하지 않았습니다.
+- **[검사 결과 수신 지연 실습](https://fabguard-ai.vercel.app/research-hub/index.html#feedback)** · 합성 시료 9개 중 2개를 확인합니다. 과거 검사 결과의 도착일과 오늘 설비 신호의 누락 여부를 바꾸고, 새로 찾거나 놓친 불합격을 대조합니다. [선정 규칙과 예제](docs/research/INSPECTION_FEEDBACK.md)
 - **LAM 9600 공개 오프라인 집계:** 장비 센서에 OES를 더한 비교는 126장·의도적 이상 20장·검사 15장에서 **9→8건 포착**. 별도 초기 20회 관측 비교는 84장·의도적 이상 11장·검사 10장에서 **4→6건 포착**했지만, 차수 33의 평균 정밀도(AP)는 **0.525→0.398**로 하락했습니다. [고정 공개 보고서](https://github.com/heechan9/fabguard-ai/blob/cc3a5cd2569d49087b3c03d5b6b9ae9d25a21d46/docs/research/LAM9600_OFFLINE_BENCHMARK.md)
 - **범위:** 각 연구실은 독립적인 합성 실습 또는 별도 공개 집계입니다. 서로 다른 소자·웨이퍼의 결과를 합산하지 않습니다. 실제 생산 불량 판정·조기경보·수율 개선·장비 제어 또는 SECOM 성능 개선의 증거가 아닙니다.
 

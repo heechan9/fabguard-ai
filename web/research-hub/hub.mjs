@@ -123,3 +123,10 @@ $('guide-prev').addEventListener('click', () => showGuideStep(guideStep - 1));
 $('guide-next').addEventListener('click', () => showGuideStep((guideStep + 1) % guideCopy[language.value].titles.length));
 $('guide-exit').addEventListener('click', exitGuide);
 recorded();
+
+// Reload can restore a fragment's scroll offset without restoring its tab order.
+if (['#review', '#feedback'].includes(location.hash) &&
+    performance.getEntriesByType('navigation')[0]?.type === 'reload' &&
+    document.activeElement === document.body) {
+  document.getElementById(location.hash.slice(1))?.focus({preventScroll: true});
+}

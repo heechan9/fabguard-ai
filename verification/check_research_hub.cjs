@@ -208,11 +208,51 @@ async function checkReview(page) {
  assert.equal(await page.locator('#status').innerText(), previous);
 }
 
+async function checkFeedback(page) {
+ const panel = page.locator('#feedback');
+ await page.locator('a[href="#feedback"]').click();
+ assert.equal(new URL(page.url()).hash, '#feedback');
+ await page.reload();
+ await panel.locator('#feedback-body').waitFor();
+ const delay = panel.locator('#feedback-delay');
+ const mode = panel.locator('#feedback-mode');
+ await page.keyboard.press('Tab');
+ assert.ok(await delay.evaluate(el => el === document.activeElement && el.matches(':focus-visible')));
+ await delay.press('Tab');
+ assert.ok(await mode.evaluate(el => el === document.activeElement));
+ for (const [days, n, expected] of [
+  ['2', 36, [['A2 A3',2], ['A1 A2',1], ['A1 A3',1]]],
+  ['7', 24, [['B1 B3',1], ['B1 B2',2], ['B2 B3',1]]],
+  ['14',12, [['C2 C1',0], ['C1 C2',0], ['C3 C1',1]]],
+ ]) {
+  await delay.selectOption(days);
+  for (const [i, name] of ['signal','zero','weight'].entries()) {
+   await mode.selectOption(name);
+   const [ids, hits] = expected[i];
+   assert.equal(await panel.locator('#feedback-known').innerText(), '과거 36개 중 결과를 받은 시료 '+n+'개');
+   assert.equal(await panel.locator('#feedback-result').innerText(), '불합격 5개 중 '+hits+'개 포착');
+   const picks = await panel.locator('#feedback-picks strong').allInnerTexts();
+   assert.equal(picks.map(s=>s.split(' ')[0]).join(' '), ids);
+   assert.equal(await panel.locator('#feedback-groups li.chosen').count(), 1);
+   assert.ok((await panel.locator('#feedback-announce').textContent()).includes(ids.replace(' ', ', ')));
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  }
+ }
+ await panel.locator('summary').press('Enter');
+ assert.equal(await panel.locator('details[open]').count(), 1);
+ await panel.locator('summary').press('Enter');
+ await mode.selectOption('signal');
+ await delay.selectOption('2');
+}
+
 async function checkExampleReplay(page) {
+ await checkFeedback(page);
  const button = page.locator('#run');
  const status = page.locator('#status');
  const live = '[aria-live], [role="status"]';
- assert.equal(await page.locator(live).count(), 2);
+ assert.equal(await page.locator(live).count(), 3);
+ assert.equal(await page.locator('#feedback').locator(live).count(), 1);
+ assert.equal(await page.locator('#feedback-announce').getAttribute('aria-live'), 'polite');
  assert.equal(await page.locator('#examples').locator(live).count(), 1);
  assert.equal(await page.locator('#review').locator(live).count(), 1);
  await checkReview(page);
