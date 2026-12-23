@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="FabGuard의 독립 반도체 연구 실습을 한곳에서 탐색합니다.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
-<title>FabGuard AI · Semiconductor Research Hub</title><link rel="stylesheet" href="../tft/lab.css"><link rel="stylesheet" href="./hub.css"><script type="module" src="./hub.mjs"></script><script type="module" src="./review-ui.mjs"></script></head>
+<title>FabGuard AI · Semiconductor Research Hub</title><link rel="stylesheet" href="../tft/lab.css"><link rel="stylesheet" href="./hub.css"><script type="module" src="./hub.mjs"></script><script type="module" src="./review-ui.mjs"></script><script type="module" src="./feedback-ui.mjs"></script></head>
 <body><a class="skip" href="#content">본문으로 건너뛰기</a><header><a href="/#summary">FABGUARD AI</a><span>SEMICONDUCTOR / RESEARCH HUB</span></header><main id="content" tabindex="-1">
 <section class="intro"><p class="eyebrow">INDEPENDENT LABS · EVIDENCE FIRST</p><h1>반도체 통합 연구 대시보드 <small>Semiconductor Research Hub</small></h1><p>계측 기록, 곡선 복원, 표면 비교, 채널홀 형상, 식각 검사량 연구를 한 화면에서 탐색하고 각각의 계산을 실행합니다.</p><p class="notice"><strong>독립 연구 예제입니다.</strong> 서로 다른 합성 자료와 공개 데이터 집계는 동일 소자·웨이퍼·LOT가 아닙니다. 실제 제조 파이프라인이나 공정 순서, 모델 성능 합산, 공장 합격·불합격 판정, 장비 제어를 제공하지 않습니다. 원본 업로드 없음.</p></section>
 <section class="panel"><h2>01 · 연구실 선택</h2><p>아래 분류는 연구 질문별 탐색이며 실제 제조 순서가 아닙니다.</p><div class="lab-grid">
@@ -10,7 +10,7 @@
 <article><span class="kind">합성 · 표면 비교</span><h3>AFM</h3><p>정·역방향 스캔, 전체/ROI 차이 RMS와 MAE</p><a href="/afm/index.html">AFM 연구실 열기 →</a></article>
 <article><span class="kind">합성 · 형상 기술통계</span><h3>3D NAND</h3><p>깊이별 관측 X/Y 직경, 누락 시 요약 보류</p><a href="/nand/index.html">NAND 연구실 열기 →</a></article>
 <article><span class="kind">공개 집계 + 별도 합성</span><h3>LAM 9600</h3><p>식각 센서 연구, 동일 검사량의 포착 비교</p><a href="/lam9600/index.html">식각 연구실 열기 →</a></article>
-</div><div class="links"><a href="#review">합성 실습 · 같은 수를 다시 볼 때 어떤 오답을 찾을까? ↓</a></div></section>
+</div><div class="links"><a href="#review">합성 실습 · 같은 수를 다시 볼 때 어떤 오답을 찾을까? ↓</a><a href="#feedback">합성 실습 · 검사 결과가 늦게 온다면? ↓</a></div></section>
 <section class="panel" id="examples"><h2 id="example-title">02 · 독립 합성 예제 실행</h2>
 <p id="example-help">합성 프로브 측정점을 확인하고 보류 이유를 읽어 보세요. 아래 다섯 연구실은 각자의 입력으로 계산합니다.</p>
 <div class="controls"><label for="example-language"><span id="language-label">예제 언어</span><select id="example-language"><option value="ko" lang="ko">한국어</option><option value="en" lang="en">English</option></select></label>
@@ -67,5 +67,44 @@
 </details>
 </div>
 <p id="review-summary" role="status" aria-live="polite" aria-atomic="true"></p>
+</section>
+<section id="feedback" class="panel" aria-labelledby="feedback-title" tabindex="-1">
+  <p class="feedback-tag">합성 실습 &nbsp; / &nbsp; 검사 결과의 도착 시점</p>
+  <h2 id="feedback-title">결과가 늦게 오면, 무엇을 먼저 검사할까?</h2>
+  <p>오늘 나온 가상 시료 9개 중 2개만 검사합니다. 결과를 받기까지 걸리는 시간을 바꾸고, 어떤 장비의 시료가 선택되는지 비교해 보세요.</p>
+  <p id="feedback-loading">실습에는 JavaScript가 필요합니다. 선택 기준은 아래에서 확인할 수 있습니다.</p>
+  <div id="feedback-body" hidden>
+    <div class="controls">
+      <label>과거 검사 결과 수신 지연
+        <select id="feedback-delay">
+          <option value="2">2일 후</option><option value="7">7일 후</option><option value="14">14일 후</option>
+        </select>
+      </label>
+      <label>오늘의 설비 신호
+        <select id="feedback-mode">
+          <option value="signal">정상 · 설비 점수 사용</option>
+          <option value="zero">전체 누락 · 0점 대입</option>
+          <option value="weight">전체 누락 · 무게 점수로 대체</option>
+        </select>
+      </label>
+    </div>
+    <h3 id="feedback-known"></h3>
+    <ul id="feedback-groups" aria-label="장비별 과거 불합격 수와 확인한 수"></ul>
+    <h3>오늘 검사할 시료 2개와 사후 판정</h3>
+    <ul id="feedback-picks" aria-label="선택한 시료와 판정"></ul>
+    <div class="feedback-comparison">
+      <strong id="feedback-result"></strong>
+      <p id="feedback-change"></p>
+      <p>비교 기준은 수신 지연 2일, 정상 신호입니다. 가상 검사 결과는 순위를 정한 뒤 대조합니다.</p>
+    </div>
+    <p id="feedback-announce" role="status" aria-live="polite" aria-atomic="true"></p>
+  </div>
+  <details>
+    <summary>선정 규칙과 예제 값 확인</summary>
+    <p>장비별로 17일 전, 10일 전, 4일 전에 각각 4개씩 생산했습니다. 각 날짜에 불합격한 수는 A가 1·1·4개, B가 1·4·0개, C가 3·1·0개입니다. 오늘 0시 전에 결과가 도착한 묶음만 셉니다.</p>
+    <p>확인한 시료 중 불합격 비율이 높은 장비부터, 비율이 같으면 점수가 높은 시료부터 고릅니다. 점수도 같으면 번호순입니다. 점수는 확률이 아닙니다.</p>
+    <p>시료 1·2·3의 설비 점수는 A 56·92·74, B 89·42·71, C 75·86·33입니다. 무게 점수는 A 94·38·76, B 53·87·68, C 79·50·91입니다.</p>
+  </details>
+  <p class="feedback-limit">InterQ의 공정·제품·데이터 품질을 연결하는 관점에서 착안한 합성 예제입니다. 실제 설비 기록이나 반도체 수율을 나타내지 않습니다.</p>
 </section>
 </main><footer>FABGUARD AI · Independent evidence · Engineers decide.</footer></body></html>

@@ -73,3 +73,35 @@
 .review-strip .wrong, #review tr.wrong { color:#834800 }
 #review table { min-width:0; text-align:center; font-size:.9rem }
 #review th, #review td { padding:6px 2px; border-color:var(--line); white-space:normal }
+
+#feedback {
+  max-width:48rem;
+  margin:24px auto;
+  border-color:#568b80;
+  background:#0d2925;
+  padding:clamp(18px,4vw,40px);
+  font-variant-numeric:tabular-nums;
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+}
+#feedback [hidden] {display:none}
+#feedback .feedback-tag {color:#9ee7ce; font-weight:700; margin:0 0 12px; font-size:.9rem}
+#feedback-title {font-size:clamp(1.65rem,4vw,2.55rem); line-height:1.23; letter-spacing:-.045em; margin-bottom:12px}
+#feedback .controls {margin:24px 0 12px}
+#feedback .controls label {flex-basis:230px; min-width:0}
+#feedback .controls select {min-width:0; background:#071c1a}
+#feedback h3 {font-size:1rem; margin:20px 0 8px}
+#feedback ul {display:grid; list-style:none; margin:0; padding:0; gap:8px}
+#feedback-groups {grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr))}
+#feedback-picks {grid-template-columns:1fr 1fr}
+#feedback li {display:grid; gap:4px; align-content:start; color:#d4e7e1; background:#143631; padding:12px; border:1px solid #486860; border-radius:10px}
+#feedback-groups .chosen {background:#d0f4df; border-color:#d0f4df; color:#0a4739}
+#feedback-picks .chosen {border-color:#efbd6c; color:#ffdfa4}
+.feedback-comparison {margin:20px 0 12px; border-left:3px solid #86e3bd; padding:4px 0 4px 16px}
+#feedback-result {font-size:1.35rem}
+.feedback-comparison p {margin:4px 0}
+#feedback summary {min-height:44px; padding:10px 0; color:#9ee7ce; font-weight:700; cursor:pointer}
+#feedback summary:focus-visible {outline:3px solid #ffdb8b; outline-offset:3px}
+#feedback .feedback-limit,.feedback-comparison p:last-child {font-size:.93rem; color:#bcd1cb}
+#feedback .feedback-limit {margin:12px 0 0}
+#feedback-announce {position:absolute; margin:0; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
