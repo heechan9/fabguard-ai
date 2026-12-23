@@ -210,6 +210,8 @@ async function checkReview(page) {
 
 async function checkFeedback(page) {
  const panel = page.locator('#feedback');
+ const failedIds = new Set(['A2', 'A3', 'B1', 'B2', 'C3']);
+ assert.doesNotMatch(await panel.locator('details').textContent(), /[ABC][123]/);
  await page.locator('a[href="#feedback"]').click();
  assert.equal(new URL(page.url()).hash, '#feedback');
  await page.reload();
@@ -233,6 +235,15 @@ async function checkFeedback(page) {
    assert.equal(await panel.locator('#feedback-result').innerText(), '불합격 5개 중 '+hits+'개 포착');
    const picks = await panel.locator('#feedback-picks strong').allInnerTexts();
    assert.equal(picks.map(s=>s.split(' ')[0]).join(' '), ids);
+   const chosen = ids.split(' ');
+   assert.deepEqual(await panel.locator('#feedback-picks li span').allInnerTexts(),
+     chosen.map(id => failedIds.has(id) ? '검사 불합격' : '검사 합격'));
+   const gained = chosen.filter(id => failedIds.has(id) && !['A2','A3'].includes(id));
+   const lost = ['A2','A3'].filter(id => !chosen.includes(id));
+   const comparison = '기준(A2, A3)과 비교해 새로 찾은 불합격 ' +
+     (gained.join(', ') || '없음') + ' · 놓친 불합격 ' + (lost.join(', ') || '없음');
+   assert.equal(await panel.locator('#feedback-change').innerText(), comparison);
+   assert.ok((await panel.locator('#feedback-announce').textContent()).endsWith(comparison));
    assert.equal(await panel.locator('#feedback-groups li.chosen').count(), 1);
    assert.ok((await panel.locator('#feedback-announce').textContent()).includes(ids.replace(' ', ', ')));
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));

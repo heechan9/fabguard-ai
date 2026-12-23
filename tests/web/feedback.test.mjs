@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {compareFeedback, rankFeedback} from '../../web/research-hub/feedback.mjs';
 
+const failedIds = new Set(['A2', 'A3', 'B1', 'B2', 'C3']);
 const cases = [
   [2, 36, [6, 5, 4], ['A2 A3', 'A1 A2', 'A1 A3'], [2, 1, 1]],
   [7, 24, [2, 5, 4], ['B1 B3', 'B1 B2', 'B2 B3'], [1, 2, 1]],
@@ -23,6 +24,12 @@ for (const [delay, available, counts, orders, hits] of cases) {
       assert.equal(report.failures, 5);
       assert.equal(report.hits - 2, report.gained.length - report.lost.length);
       assert.deepEqual(report.reference, ['A2', 'A3']);
+      const ids = orders[i].split(' ');
+      assert.deepEqual(report.selected.map(row => [row.id, row.failed]),
+        ids.map(id => [id, failedIds.has(id)]));
+      const found = ids.filter(id => failedIds.has(id));
+      assert.deepEqual(report.gained, found.filter(id => !['A2', 'A3'].includes(id)));
+      assert.deepEqual(report.lost, ['A2', 'A3'].filter(id => !found.includes(id)));
     });
   }
 }
