@@ -86,9 +86,22 @@
 - 데이터 순서·원장·재처리는 외부 소스나 고객 데이터 없이 별도 연구와 기존 공개 복구 예제로 검토했습니다. 모델 성능을 바꾸지 않았습니다.
 - 파일럿 비교는 기존 절차와 검사량, 관측 마감, 선택과 독립적인 정답 확인, 엔지니어 소요 시간, 미확정 결과의 보류를 고정한 설계입니다. 실제 참가 기관이나 결과가 확보되었다는 뜻이 아닙니다.
 
-### 6. 관련 연구 후보 (아직 적용하지 않음)
+### 6. 고정 검사량과 무작위 감사 표본 — 별도 탐색 연구
 
-[Li 외, Learning to Measure (arXiv:2612.06659)](https://arxiv.org/abs/2612.06659)은 측정 결정이 이후 관측 가능 라벨에 영향을 주는 문제를 다룹니다. 기존에 연구한 Bosch 자료와 동일한 공개 데이터에 대한 연구로, 새로운 독립 검증 데이터로 세지 않습니다. 작은 단일 챔버/레시피의 가정된 반환 지연 실험을 실제 생산 효과로 해석할 수 없습니다. 같은 검사량에서 위험순위와 무작위 감사 표본을 어떻게 조합할지는 후속 연구 질문이며, 논문 모델을 구현하거나 실험을 진행한 것으로 기재하지 않습니다.
+공개 [UCI SECOM](https://archive.ics.uci.edu/dataset/179/secom)의 기존 노출 평가 392건(불합격 24건)과 [고정 V1 점수](../../results/v1/priority_table.csv)를 사용했습니다. 시간순 98건씩 네 묶음에서 각각 10건을 검사해 총 40건으로 고정했습니다. 동일 시간값을 공유한 모든 기록은 고정 ID 순으로 정렬했습니다. 2·3번째 묶음의 경계에 걸친 동일 시간값 두 기록을 같은 묶음에 포함하는 별도 민감도에서 98/99/97/98 묶음으로 조정했습니다. 실제 LOT나 실시간 관측 도착 시각은 확인하지 못했습니다.
+
+| 묶음마다 구성 | 총 검사량 | 기대 불합격 포착 |
+|---|---:|---:|
+| 위험순위 10 | 40 | 5.000 |
+| 위험순위 8 + 나머지에서 무작위 2 | 40 | 5.422 |
+| 위험순위 6 + 나머지에서 무작위 4 (민감도) | 40 | 5.826 |
+| 무작위 10 | 40 | 2.449 |
+
+이 기록에서는 상위 6~10까지 같은 불합격 5개를 포함하므로 8+2의 기대 증가가 나타났지만, 다른 모집단의 실제 검사 성능 우위는 아닙니다. 8+2에서 5건과 동률인 확률 64.21%, 더 포착할 확률 35.79%는 이 고정 평가 자료의 표본추출 확률입니다. 가중치 합계의 기대값 24, 표준편차 27.87로 전체 불합격 추정의 불확실성이 큽니다. 5,000회 재표집은 독립 생산 데이터가 아닙니다. 시간값 동률을 묶음 안에 유지한 비교에서 8+2 기대 포착 5.421로 결론은 동일합니다.
+
+라벨이 0/1/3개 묶음 뒤 도착한다고 가정해 마감 기준 선택된 라벨이 완결된 묶음의 **모집단 범위** 392/294/98건을 구분했습니다. 이는 실제 도착 라벨 수가 아닙니다. 지연·누락·중복·미선정 결과를 정상으로 처리하지 않고, 무작위 추출 확률이 0인 모집단 항목이 있는 위험순위 전용 정책에서는 전체 합계를 추정하지 않습니다. 실제 미응답이 결과에 의존하면 편향이 남을 수 있습니다.
+
+운영 기본값은 변경하지 않습니다. [독립적인 공개 소형 합성 예제](../../tests/test_public_random_audit_example.py)는 추정과 포착의 차이, 위험순위 누락의 반례, 도착 범위와 중복 방지를 보여 줍니다. 별도의 실제 연구 집계와 예제는 구별되며, 관련 가상계측 논문의 모델·적응형 구간 보장을 구현하거나 Bosch 식각 깊이 성능을 검증한 것이 아닙니다.
 
 ## 검증 범위별 확인 기록
 
@@ -103,6 +116,7 @@
 | 통합 합성 공정·순위·패키징 | 공정 110, 도메인 30, 순위 229 검사와 워피지 replay 18/18·stress 6/6. 교육기관 원본 성능이 아님 |
 | 실행·라벨/산출물 연결 | Linux 실제 원본 4개 실행 모드, 산출물 16/16 해시 대조, 5개 시드 고정 결과 일치. 계약 CI Linux·Windows 각 74/74. Windows 원본 전체 재실행 아님 |
 | 설비·기록 복구 | Linux·Windows 각 164/164 계약 검사, 독립 SQLite 재생 대조. 실제 운영 DB, 전원 장애 및 고빈도 현장 처리 아님 |
+| 검사 감사 표본 | 별도 Linux 고정 자료 재현 JSON 일치, 46/46 독립 수치 대조, Linux·Windows 각각 22/22 계약 검사. 공개 소형 합성 예제 별도. 운영 모델 불변 |
 | LOT 계보 | 초기 SQL 100/100, 추가 알람 민감도 400/400 SQL 대조. 계약 CI Linux·Windows 각 22/22. 별도 공개 소형 예제 9개는 아래 명령으로 실행 가능 |
 
 ## English summary
@@ -113,7 +127,8 @@ This update separates publicly released examples, offline research summaries, an
 - **Etch and PVD:** The new matched machine/OES cohort holds one short normal trace, then evaluates 83 wafers/12 induced perturbations (K=10), with median/global/window capture 5/6/7. The older machine-only first-20-observation filter used a different 84-wafer/11-perturbation cohort and compared 4/6; both results remain separate. Not an early warning or yield result. The PVD variants did not improve the fixed-budget comparison and remain unadopted.
 - **Metrology and manufacturing quality:** Synthetic spatial evidence gates yielded 40 additional review signals and 240 new holds, not 280 detected defects. Independent repeat-measurement robustness experiments found no Huber improvement on the identical 5,876 accepted records. Missing evidence can require HOLD; imputed points are not observations. A separate public toy test demonstrates both concepts and relative-row-window statistics. NIST reference checks are not a public product release or certification.
 - **LOT genealogy:** the synthetic counts above demonstrate reachability conditional on correct and complete alerts. Wrong alerts can degrade selection. A separate public toy test illustrates omission and wrong-alert counterexamples; no MES or physical validation.
-- **Reproducibility and pilot design:** independent receipts, data availability, recovery, and equal-budget checks support research; they do not establish source authenticity, production approval, or field efficacy. The related measurement-selection study is not an implemented method.
+- **Reproducibility and pilot design:** independent receipts, data availability, recovery, and equal-budget checks support research; they do not establish source authenticity, production approval, or field efficacy. The related virtual-metrology model and coverage guarantee are not implemented.
+- **Fixed-budget audit:** retrospective SECOM, 392 records/24 failures, 40 inspections. The expected capture for risk-only, 8+2 per group, 6+4 and random-only is 5.000/5.422/5.826/2.449; the 8+2 weighted total SD is 27.87. No operating-policy adoption or independent factory evidence.
 
 The project owner set priorities and authorized this public summary. AI assisted the independent synthetic implementations, data evaluation, validation and documentation; external AI feedback was conceptual or code review as applicable, not an endorsement from any cited researcher or institution.
 
@@ -122,6 +137,7 @@ The project owner set priorities and authorized this public summary. AI assisted
 ```sh
 python -m unittest discover -s tests -p 'test_public_lot_genealogy_example.py' -v
 python -m unittest discover -s tests -p 'test_public_metrology_reference_examples.py' -v
+python -m unittest discover -s tests -p 'test_public_random_audit_example.py' -v
 ```
 
 고정된 가상 입력만 사용합니다. 기존 SECOM 정본, 생산 점수, 기존 웹 실행 코드 및 별도 연구 원장은 불변입니다.
