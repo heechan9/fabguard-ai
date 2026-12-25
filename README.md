@@ -18,6 +18,10 @@
 
 각 데이터에서 별도로 수행한 오프라인 평가입니다. 실제 공장에 설치해 수율 개선이나 자동 불량 판정을 검증한 것은 아닙니다.
 
+### 최근 연구 업데이트 · 2026-12-25
+
+[12월 24~25일 연구·검증 요약 (한/영)](docs/research/DECEMBER_2026_RESEARCH_UPDATE.md)에서 공개 CiP-DMD 가공 자료, 식각·PVD 비교, 계측 증거, 품질 자료 수집, 재현·복구 및 LOT 계보 연구를 구분해 확인할 수 있습니다. **기존 SECOM 정본과 공개 운영 모델은 그대로이며**, 별도 오프라인 연구 결과를 현장 실증으로 해석하지 않습니다. 새 [합성 LOT 예제](tests/test_public_lot_genealogy_example.py)와 [합성 계측 예제](tests/test_public_metrology_reference_examples.py)는 원장 누락·알람 오류·국소 신호·반복 관측·구간 통계의 반례를 보여 줍니다.
+
 **원리 체험:** [장비 CSV 점검](https://fabguard-ai.vercel.app/equipment/) · [TFT 합성 곡선](https://fabguard-ai.vercel.app/tft/index.html) · [AFM 합성 표면](https://fabguard-ai.vercel.app/afm/index.html)
 
 **3D·별도 확장:** [SMT 실장기](https://fabguard-ai.vercel.app/smt/) · [OHT 이송](https://fabguard-ai.vercel.app/oht/) · [UR3 공개 센서 기록](https://fabguard-ai.vercel.app/robot/ur3/index.html)

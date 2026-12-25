@@ -27,6 +27,14 @@ FabGuard의 기여는 새로운 최고 정확도 모델이 아니다. 다음을 
 4. 모델 결과, 현장 검증 계획, 외부 데이터 파이프라인과 3D 합성 체험의 증거 분리
 5. 동결 모델과 독립 데이터 없이는 새 성능값을 만들지 않는 fail-closed V2 경로
 
+## 2026-12-25 후속 관련 연구
+
+[공개·오프라인 연구 현황과 결과 경계](docs/research/DECEMBER_2026_RESEARCH_UPDATE.md)를 함께 읽는다.
+- EU [InterQ](https://cordis.europa.eu/project/id/958357/reporting)와 [CiP-DMD](https://zenodo.org/records/8420132): 공정·제품·검사 데이터의 시간/ID 연계.
+- [Statistical feature embeddings (arXiv:2407.06682)](https://arxiv.org/abs/2407.06682): 관련 선행 문헌. 논문 모델을 재현하거나 성능을 전용하지 않았다.
+- [NIST/SEMATECH e-Handbook](https://www.itl.nist.gov/div898/handbook/): 측정 및 통계 분석의 공개 참고 자료.
+- [Li 외, Learning to Measure](https://arxiv.org/abs/2612.06659): 검사 선택과 지연 라벨의 관계를 다룬 후속 **참고 후보**. 기존 Bosch 데이터의 독립 신규 코호트가 아니며, 구현·평가하지 않았다.
+
 ## 3. 한계와 열린 질문
 
 - 한 개의 오래된 공개 제조 데이터셋과 익명 변수만 사용한다.

@@ -104,6 +104,7 @@
 
 ## 감사·연구 참고
 
+- [2026-12-24~25 연구 검증 업데이트 (한/영)](research/DECEMBER_2026_RESEARCH_UPDATE.md) — 공개 데이터·가상 실험·별도 오프라인 연구의 범위와 미검증 항목.
 - [점검 결과를 언제 믿고 쓸 수 있을까?](research/INSPECTION_AND_RECOVERY_EXAMPLES.md) — 합성 점검·측정 예제와 JSON 보고서 복구 시험
 - [Fledge 병합 후 감사](audits/FLEDGE_POST_MERGE_JULES_AUDIT.md)
 - [중동 PV 스트레스 연구 노트](research/MIDDLE_EAST_PV_STRESS_NOTES.md)
