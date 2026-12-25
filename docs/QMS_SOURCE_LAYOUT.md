@@ -18,10 +18,13 @@ It refuses to guess extra-channel identities or to fill missing data.
 
 Diagnostics also report completely blank data rows and whether the final data
 line lacks a line terminator; these are descriptive only and do not certify
-file completeness or change the layout status. Position is trusted as declared
+file completeness. Blank rows also count as blank slots and can change the
+layout status; the unterminated-line flag alone does not change it. Position is trusted as declared
 by the exporter; short rows cannot recover omitted leading fields. Blank slots
 may be interior gaps or ragged endings. Equal relative times are permitted;
-duplicate detection is not performed. The absolute Time field is only checked
+duplicate detection is not performed. Relative-time reversals count only
+comparisons between successive complete valid pairs in a channel; malformed
+slots are not trusted for ordering. The absolute Time field is only checked
 for nonblank content. Callers own text decoding and input/size limits.
 
 All three statuses keep model input approval, calibration, absolute time

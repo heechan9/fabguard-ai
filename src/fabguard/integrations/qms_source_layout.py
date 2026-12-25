@@ -12,6 +12,8 @@ def audit_qms_layout(lines):
     """Inspect one text stream, preserving declared channel order.
 
     Missing declared triplets and nonempty overflow are counted separately.
+    Relative-time reversals compare successive complete valid pairs only;
+    malformed slots are not trusted for ordering.
     No absolute chronology, recipe identity, or calibration is inferred.
     """
     rows = iter(lines)

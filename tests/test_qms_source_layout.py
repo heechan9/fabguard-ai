@@ -50,6 +50,14 @@ class QMSLayoutTests(unittest.TestCase):
         self.assertEqual(result["status"], "HOLD")
         self.assertEqual(result["declared_channels"][0]["relative_time_reversals"], 1)
 
+    def test_malformed_slot_time_not_trusted_for_order(self):
+        result = audit("date\t2\tbad\tdate\t0\t2\n",
+                       "date\t1\t1\tdate\t1\t2\n")
+        first = result["declared_channels"][0]
+        self.assertEqual(first["malformed_slots"], 1)
+        self.assertEqual(first["relative_time_reversals"], 0)
+        self.assertEqual(result["status"], "HOLD")
+
     def test_empty_stream_holds(self):
         self.assertEqual(audit()["status"], "HOLD")
 
