@@ -1,7 +1,7 @@
 # Read-only QMS source-layout candidate
 
 The small, standalone diagnostic in `fabguard.integrations.qms_source_layout`
-checks a text stream with explicit Time / Time Relative [s] / Ion Current [A]
+checks an iterable of text lines (not bytes) with explicit Time / Time Relative [s] / Ion Current [A]
 triplets and channel labels. It distinguishes declared finite pairs, blank
 slots, malformed slots, time reversals and undeclared nonempty overflow.
 It refuses to guess extra-channel identities or to fill missing data.
@@ -12,7 +12,16 @@ It refuses to guess extra-channel identities or to fill missing data.
 - `DECLARED_LAYOUT_ONLY`: declared layout, not physical validation.
 - An incomplete eight-row header, invalid declared column triplets or channel
   labels, and unit mismatches raise an error. The preceding metadata rows
-  are not semantically validated.
+  are not semantically validated or returned. Channel labels that differ only
+  in surrounding whitespace are rejected.
+
+Diagnostics also report completely blank data rows and whether the final data
+line lacks a line terminator; these are descriptive only and do not certify
+file completeness or change the layout status. Position is trusted as declared
+by the exporter; short rows cannot recover omitted leading fields. Blank slots
+may be interior gaps or ragged endings. Equal relative times are permitted;
+duplicate detection is not performed. The absolute Time field is only checked
+for nonblank content. Callers own text decoding and input/size limits.
 
 All three statuses keep model input approval, calibration, absolute time
 and wafer identity unverified. Relative time is not calendar chronology.

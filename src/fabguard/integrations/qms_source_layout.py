@@ -9,7 +9,7 @@ TRIPLET = ("Time", "Time Relative [s]", "Ion Current [A]")
 
 
 def audit_qms_layout(lines):
-    """Inspect one text stream, preserving channel order and source metadata.
+    """Inspect one text stream, preserving declared channel order.
 
     Missing declared triplets and nonempty overflow are counted separately.
     No absolute chronology, recipe identity, or calibration is inferred.
@@ -31,7 +31,7 @@ def audit_qms_layout(lines):
     if len(names) < width or any(names[width:]):
         raise ValueError("channel label/header width mismatch")
     labels = [names[i + 2] for i in range(0, width, 3)]
-    if len(set(labels)) != len(labels) or any(not name.strip() for name in labels) or any(
+    if len({name.strip() for name in labels}) != len(labels) or any(not name.strip() for name in labels) or any(
         names[i] or names[i + 1] for i in range(0, width, 3)
     ):
         raise ValueError("unexpected QMS channel label layout")
@@ -42,10 +42,14 @@ def audit_qms_layout(lines):
     ]
     last = [None] * len(labels)
     overflow_rows = overflow_nonempty_fields = overflow_occupied_triplets = 0
-    row_count = 0
+    row_count = blank_rows = 0
+    final_line_unterminated = False
     for line in rows:
         row_count += 1
+        final_line_unterminated = not line.endswith(("\r", "\n"))
         fields = line.rstrip("\r\n").split("\t")
+        if not any(value.strip() for value in fields):
+            blank_rows += 1
         overflow = fields[width:]
         nonempty = sum(bool(value.strip()) for value in overflow)
         if nonempty:
@@ -83,7 +87,8 @@ def audit_qms_layout(lines):
         else "DECLARED_LAYOUT_ONLY"
     )
     return dict(status=status, row_count=row_count, declared_channels=channels,
-                source_start=header[3], overflow_rows=overflow_rows,
+                blank_rows=blank_rows, final_line_unterminated=final_line_unterminated,
+                overflow_rows=overflow_rows,
                 overflow_nonempty_fields=overflow_nonempty_fields,
                 overflow_occupied_triplets=overflow_occupied_triplets,
                 calibration_verified=False, absolute_time_verified=False,

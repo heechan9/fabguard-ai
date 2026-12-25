@@ -75,6 +75,43 @@ class QMSLayoutTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             audit_qms_layout(bad)
 
+    def test_whitespace_variant_labels_rejected(self):
+        bad = HEADER.copy()
+        bad[-2] = bad[-2].replace("mass 2", "mass 1 ")
+        with self.assertRaises(ValueError):
+            audit_qms_layout(bad)
+
+    def test_unvalidated_metadata_not_returned(self):
+        header = HEADER.copy()
+        header[3] = "Comment\toperator-note\n"
+        result = audit_qms_layout(header + ["date\t0\t1\tdate\t0\t2\n"])
+        self.assertEqual(result["status"], "DECLARED_LAYOUT_ONLY")
+        self.assertNotIn("source_start", result)
+        self.assertNotIn("operator-note", repr(result))
+
+    def test_unterminated_final_line_reported_without_integrity_claim(self):
+        result = audit("date\t0\t1\tdate\t0\t2\n", "date\t1\t1\tdate\t1\t2")
+        self.assertEqual(result["status"], "DECLARED_LAYOUT_ONLY")
+        self.assertIs(result["final_line_unterminated"], True)
+        self.assertIs(result["model_input_approved"], False)
+        self.assertIs(audit("date\t0\t1\tdate\t0\t2\n")["final_line_unterminated"], False)
+        self.assertIs(audit()["final_line_unterminated"], False)
+
+    def test_trailing_blank_row_reported(self):
+        result = audit("date\t0\t1\tdate\t0\t2\n", "\n")
+        self.assertEqual(result["row_count"], 2)
+        self.assertEqual(result["blank_rows"], 1)
+        self.assertEqual(result["status"], "PARTIAL_DECLARED_ONLY")
+
+    def test_interior_missing_and_equal_time_are_not_identity_validation(self):
+        result = audit("date\t0\t1\tdate\t0\t2\n", "\t\t\tdate\t1\t2\n",
+                       "date\t0\t1\tdate\t2\t2\n")
+        self.assertEqual(result["status"], "PARTIAL_DECLARED_ONLY")
+        self.assertEqual(result["declared_channels"][0]["blank_slots"], 1)
+        self.assertEqual(result["declared_channels"][0]["relative_time_reversals"], 0)
+        self.assertEqual(result["blank_rows"], 0)
+        self.assertIs(result["wafer_identity_verified"], False)
+
     def test_evidence_not_inferred(self):
         cases = {
             "DECLARED_LAYOUT_ONLY": audit("unparsed timestamp\t0\t1\tunparsed timestamp\t0\t2\n"),
