@@ -1,0 +1,124 @@
+# FabGuard AI — 2026-12-24~25 연구 검증 업데이트
+
+[프로젝트 README](../../README.md) · [문서 지도](../README.md) · [기존 공개 검토 흐름](../MANUFACTURING_REVIEW_SLICE.md)
+
+**2026-12-25 KST 기준.** 공개 Git에 새 연구의 방향과 검증 결과를 요약합니다. 공개 웹의 실제 동작, 별도 오프라인 연구와 합성 검증, 후속 가설을 구분합니다. 원본 교육 자료, 개인·기업·장비 데이터, 비공개 연구 구현과 결과 원장, 내부 주소 및 모델은 게시하지 않습니다. 이 문서는 공개 데이터 및 독자 제작 합성 실험의 집계와 한계만 기록하며, 비공개 연구의 실행 파일을 공개한 것으로 해석하면 안 됩니다. 외부 저자·기관과의 공동개발 또는 원본 논문 재현을 뜻하지 않습니다.
+
+## 한눈에 보기
+
+| 연구 축 | 확인한 내용 | 공개 상태 / 다음 검증 |
+|---|---|---|
+| 검사 결과 지연·데이터 품질 | EU InterQ 착안 지연·누락 비교, 다름슈타트 가공 데이터 오프라인 재현, 결과 PNG의 데이터 출처·한영 표시 | [공개 합성 실습 #298](https://github.com/heechan9/fabguard-ai/pull/298) 이미 연결. 실제 가공 연구는 별도, 운영 모델 변경 없음 |
+| 제조 품질 분석·웹 자료 수집 | 공개 NIST 참고문헌의 제한 수집, 표·주제 추출, 오프라인 한영 검색 및 계산 예제 대조. 계획·관측 원장 대조, 보고서와 내보내기 검토 | 별도 오프라인 연구 검증; 공개 도구 출시 또는 NIST 인증 아님. 라이브 수집 및 사용자 Windows 실사용은 별도 확인 |
+| 식각 신호·가상계측 | LAM 9600 상대 행 구간 통계, PVD 분포 보정·공간 편차 비교 | 공개 데이터 후속 분석의 수치 요약. LAM 탐색적 효과, PVD 미채택 |
+| 계측·패키징·정밀도 | TFT·프로브 단위/방향/상태, AFM·워피지 결측·범위, 저정밀 순위·동점·재검사량 등 개별 합성·오프라인 연구 통합 검증 | 교육 원본·측정값 미공개; 기존 [계측 체크리스트](../measurement-evidence-validation.md)와 [공개 합성 연구실](https://fabguard-ai.vercel.app/research-hub/index.html)과 구별 |
+| 재현성·라벨 도착 | 입력·출력·실행 모드 연결, 라벨 도착의 보류 및 결과 수신 경계, 비교 대상 불변 검증 | 별도 연구 검증 완료; 공개 운영 모델이나 평가 기준 변경 없음 |
+| 설비·발행·복구 | 수신 시각/충돌/재전송, 보고서 묶음·원장·복구 상태의 일치 검사 | [공개 역순 신호 처리 #286](https://github.com/heechan9/fabguard-ai/pull/286), [공개 복구 예제 #288](https://github.com/heechan9/fabguard-ai/pull/288) 이미 존재. 추가 연구 검증은 비공개 유지 |
+| 계측 증거·반복성 | 위치·조건 누락과 단위, 반복 관측의 이상치/보류/표시용 보간 분리. 새 신호와 보류 구분 | 독립 합성 연구 수행; 실제 계측·생산 효과 및 새 운영 코드 반영 아님 |
+| LOT 계보·제조 검토 | 분할·합류 LOT 연결, 동일 수량 원장 대조, 알람 정확/부정확 민감도 | 합성 연구 검증 및 새 [공개 소형 계산 예제](../../tests/test_public_lot_genealogy_example.py); 현장 MES·담당자 승인·출하 조치 미연동 |
+| 현장 파일럿 설계 | 동일 검사량·동일 관측 마감·선정과 별도 정답 확인·기술자 검토 시간으로 비교 조건 강화 | [기존 파일럿](../MINIMUM_PILOT.md)과 연결되는 설계 연구; 실제 시범 의뢰·생산 승인 없음 |
+
+### 1. 공개 가공 자료 — InterQ / CiP-DMD
+
+[EU InterQ](https://cordis.europa.eu/project/id/958357/reporting)와 [Jourdan 외의 CiP-DMD 공개 논문](https://zenodo.org/records/8420132)의 공정·검사·제품 간 연결에서 착안했습니다. 가공 후 검사 우선순위 연구이며 반도체 웨이퍼 불량 모델과 데이터는 별개입니다. 원래 연구 데이터의 가공 기록에서 ID 중복, 검사 연결 충돌 및 누락을 제외한 **839개 부품, 불합격 238개**로 비교했습니다. 검사 항목 네 가지 중 하나라도 불합격인 기록을 양성으로 정의했습니다.
+
+| 비교 조건 | 검사 수 | 같은 일자 무작위 기대 | 설비 신호 | 설비 신호 + 선행 무게 |
+|---|---:|---:|---:|---:|
+| 2022년 학습 고정, 2023년 평가 | 38 | 12.65 | 12 | 10 |
+| 31일, 결과 도착 2일 지연 가정 | 85 | 22.50 | 29 | 25 |
+| 같은 31일, 7일 지연 | 85 | 22.50 | 26 | 23 |
+| 같은 31일, 14일 지연 | 85 | 22.50 | 22 | 24 |
+
+실제 검사 결과 수신 시각은 확인되지 않아 날짜를 기준으로 지연 시나리오를 구성했습니다. 초기 학습이 부족한 날에는 공통 추첨을 썼고, 평가 구간이 겹치므로 행을 합산하지 않습니다. 2023년 평가에서 우위가 확인되지 않았으므로 추가 무게나 대체 정책을 운영 기본값으로 채택하지 않습니다. 별도 Linux 원본 재현과 결과 파일 일치 확인 이후 한영 PNG 생성 및 데이터셋 출처 표기를 검증했습니다. Windows 호스팅 CI의 합성·집계 검사는 사용자 PC의 원본 전체 재학습과 다릅니다.
+
+공개 Git에는 [별도의 가상 지연·누락 실습](INSPECTION_FEEDBACK.md)이 이미 있으며 위 가공 자료를 포함하지 않습니다. 연구 ZIP·부품별 행·학습 코드·비공개 실행 결과는 이 저장소에 없습니다.
+
+### 2. 식각과 PVD — 같은 예산으로 비교하기
+
+[Lee와 Kwon의 통계 특징 임베딩 연구](https://arxiv.org/abs/2407.06682)에서 구간별 요약이라는 개념을 가져와 [LAM 9600 공개 센서 데이터](https://www.eigenvector.com/data/Etch/index.html)의 독립적인 비-Transformer 방법을 오프라인에서 비교했습니다. 기존에 탐색한 데이터의 재분석입니다.
+
+| 조건 | 분모 / 동일 검사량 | 포착한 의도적 이상 |
+|---|---|---:|
+| 전체 중앙값 | 83개 웨이퍼, 이상 12개, 10건 | 5 |
+| 전체 구간 통계 6개 | 동일 | 6 |
+| 상대 행번호 4개 구간 통계 | 동일 | 7 |
+
+전체 구간 통계 대비 +1이고 중앙값 대비 +2입니다. 짝지은 포착 결과는 탐색적(p=0.50)입니다. 시간값이 단계 경계에서 리셋되어 행 순서 기준으로 구간을 구성했습니다. 전체 공정 이후 센서 기록이므로 조기 경보가 아닙니다. 장비 실험 번호는 달력 시간 순서를 인증하지 않습니다. 의도적으로 넣은 이상을 양산 불량이나 수율로 바꾸어 해석하지 않습니다.
+
+별도 [Infineon AlCu PVD v2 공개 연구 자료](https://doi.org/10.5281/zenodo.23442538)에서 2025년 평가 500개 웨이퍼/274개 LOT, 양성 라벨 37개, 50건 검사 기준으로 평균만 2건, 이전 자료를 이용한 분포 정렬 1건, 예측 공간편차 추가 2건을 포착했습니다. 해당 변형은 채택하지 않았습니다. PVD와 LAM의 분모·목표·판정은 서로 다릅니다. 모델 교체나 독립 신규 LOT 성능 검증은 모두 아직 아닙니다.
+
+### 3. 계측 신뢰성과 실험 자료
+
+[공개 OPC 설명](https://litopc.com/litopc/opc-guide)에서 착안한 측정 위치·조건과 오류 표시 연구, [WAIT 공개 연구](https://github.com/Bkim-git/WAIT-waterline-assimilation)에서 착안한 관측·보류·보간의 분리 연구를 독립적인 합성 비교로 검토했습니다. 원저자 코드나 장비 자료를 복제하지 않았습니다.
+
+- 합성 계측 증거 연구에서는 증거가 부족하거나 이상이 있는 입력에 단순 평균만 적용하면 정상으로 잘못 보일 수 있었습니다. 새로 확인한 신호와 새 보류를 분리했고, 실제로 측정하지 않은 위치의 변화는 검출할 수 없었습니다.
+- 합성 반복 계측 연구는 고립된 오염에 강건한 추정량과 다수 오염에서 악화되는 조건을 비교했습니다. 보류 위치를 맞춘 채택 관측 집합에서는 강건 추정의 개선이 없었습니다. 보간은 표시용으로만 엄격히 분리하고 점수에는 넣지 않았습니다.
+- [Helios 공개 프로젝트](https://github.com/arocavanaclocha/helios)에서 착안한 광학 조건·기록 흐름은 가상 취득 조건의 탐색으로 제한했습니다. 실제 보정값·장비 상태·원자료의 진위·현장 정확도를 확인한 것은 아닙니다.
+- 학교 계측·패키징 교육 자료는 내부에서 원본 재현-단위/조건 감사-결측 보류를 별도로 검토했습니다. 전류 단위가 명시되지 않은 입력은 환산·성능 보고하지 않습니다. 교육 자료의 원본·개별 측정값·수치 집계는 공개하지 않습니다.
+
+새 계측 연구와 강건 추정 변형은 운영 기본값으로 채택하지 않습니다. 참고 출처와 실제 구현도 별개입니다.
+
+### 4. LOT 계보 — 완전성과 알람 품질
+
+[권혁일(Dennis Kwon)의 공개 Factory Simulator](https://github.com/denniskwon86-ai/Factory_Simulator)에서 제조 LOT 관계와 검토 이력의 개념을 참고했습니다. 외부 기업 소스나 DB를 복제하지 않았습니다. 기존 공개 [제조 이벤트 → 사람 검토](../MANUFACTURING_REVIEW_SLICE.md)는 한 공정 스트림을 다루고, 이번 별도 연구는 LOT 분할·합류를 다룹니다.
+
+100개 합성 배치(배치당 12개의 완제품 LOT, 각각 다른 배치 키), 4개씩 검사하는 테스트에서 533개의 정의된 노출 LOT 중 무작위 점수 178개, 계보 우선 400개를 포착했습니다(검사 예산 400개씩, 가능한 최대 400개, 잘못된 알람이 없다는 생성 조건). 계보와 노출 정답이 같은 도달 규칙으로 정의되어 있으므로 이는 검출 모델 성능이 아니라 그래프 추적의 통제 예제입니다.
+
+다른 100개 합성 시드에 동일한 알람 오류 조건들을 적용한 민감도는 다음과 같습니다. 각 조건은 동일한 529개 숨은 노출과 검사량 400을 공유합니다. 무작위 점수는 169개, 배치별 가능한 최대의 합은 399개였습니다.
+
+| 알려진 알람 조건 | 계보 우선 포착 |
+|---|---:|
+| 정상 알람 3개 | 399 |
+| 정상 알람 1개 누락 | 380 |
+| 정상 알람 1개를 다른 알람으로 대체 | 300 |
+| 정상 알람 3개 모두 다른 알람으로 대체 | 119 |
+
+잘못된 근거로는 추적 우선순위가 비교 기준보다 나빠질 수 있습니다. 그래프 수량이 맞아도 균형 잡힌 LOT 묶음 전체가 사라질 수 있어 독립 원장과 비교해야 합니다. 참조 해시가 같다고 원천의 진위나 정답의 정확성이 증명되지는 않습니다.
+
+이 표는 별도 오프라인 연구의 합성 집계이며, 이 공개 저장소에서 전체 실험을 재실행하는 코드를 제공하는 것이 아닙니다. 이번 공개 [소형 계산 예제](../../tests/test_public_lot_genealogy_example.py)는 완전히 다른 4개 완제품 LOT로 같은 개념을 독립적·결정적으로 보여 줍니다. 현장 MES, 역할 인증, 재검사 조치, 자동 출하와 제품 성능은 미검증입니다.
+
+### 5. 품질 분석·입력 출처, 시점·복구 연구
+
+- [NIST/SEMATECH 통계 핸드북](https://www.itl.nist.gov/div898/handbook/) 공개 자료로 주제 검색·예제 계산 대조를 별도 오프라인 품질 연구에서 진행했습니다. 저장된 자료 기반 추출과 실제 네트워크 수집을 구분합니다. 비공개 품질 분석기 및 사용자 입력을 공개 웹으로 옮기지 않았습니다. 공정능력·측정 반복성은 조건과 가정을 만족하는 경우에만 해석하며, 규격 이탈과 관리도 신호를 합산하지 않습니다.
+- 파일·모델 실행 검증은 오래된 성공 출력 재사용, 입력 변경, 결과 묶음 복구, 지연 라벨과 동일 검사량 문제를 분리했습니다. 별도 연구에서 고정 원본을 Linux로 재실행하고 Windows/Linux 계약 테스트를 확인했습니다. Windows 전체 원본 실행·전원 장애 내구성·출처 인증 또는 자동 모델 활성화는 확인하지 않았습니다. 공개 예제는 [검사·복구 사례](INSPECTION_AND_RECOVERY_EXAMPLES.md)를 우선합니다.
+- [Voltaro 공개 프로젝트](https://github.com/lucian-iernye/devin-demo)에서 착안한 데이터 순서·원장·재처리 개념은 외부 소스나 고객 데이터 없이 별도 연구와 기존 공개 복구 예제로 검토했습니다. 모델 성능을 바꾸지 않았습니다.
+- 파일럿 비교는 기존 절차와 검사량, 관측 마감, 선택과 독립적인 정답 확인, 엔지니어 소요 시간, 미확정 결과의 보류를 고정한 설계입니다. 실제 참가 기관이나 결과가 확보되었다는 뜻이 아닙니다.
+
+### 6. 관련 연구 후보 (아직 적용하지 않음)
+
+[Li 외, Learning to Measure (arXiv:2612.06659)](https://arxiv.org/abs/2612.06659)은 측정 결정이 이후 관측 가능 라벨에 영향을 주는 문제를 다룹니다. 기존에 연구한 Bosch 자료와 동일한 공개 데이터에 대한 연구로, 새로운 독립 검증 데이터로 세지 않습니다. 작은 단일 챔버/레시피의 가정된 반환 지연 실험을 실제 생산 효과로 해석할 수 없습니다. 같은 검사량에서 위험순위와 무작위 감사 표본을 어떻게 조합할지는 후속 연구 질문이며, 논문 모델을 구현하거나 실험을 진행한 것으로 기재하지 않습니다.
+
+## 검증 범위별 확인 기록
+
+아래는 개별 연구의 소프트웨어 검사와 원본 재현을 구분한 집계입니다. 검사 항목 수는 데이터 수나 정확도가 아닙니다. 오프라인 연구 소스와 로그는 공개하지 않으므로 이 표 전체를 현재 공개 CI가 재현한다고 주장하지 않습니다.
+
+| 연구 검증 | 확인된 범위 |
+|---|---|
+| InterQ 가공 연구 및 자동 결과 이미지 | Linux 원본 재현 산출물 28/28 일치. 한영 집계와 출처 표시 확인. 사용자 Windows 원본 재실행 미확인 |
+| 오프라인 품질·NIST 검색 | 앱 자동 검사 94/94, 저장 공개 원문 추출 8/8, 기존 독립 계산 80/80. 실제 사용자 파일·라이브 수집 전체 검증 아님 |
+| LAM 통계 구간 | 원본 Linux 결과 15/15 일치, 계약 CI Linux·Windows 각 24/24. 새 LOT 성능 아님 |
+| 계측 증거와 강건 추정 합성 | 계측 480/480 독립 계산, 20/20 경계 검사. 반복 계측 43,200행 대조, 28/28 검사. 보류 집합·채택 집합 별도 확인 |
+| 통합 합성 공정·순위·패키징 | 공정 110, 도메인 30, 순위 229 검사와 워피지 replay 18/18·stress 6/6. 교육기관 원본 성능이 아님 |
+| 실행·라벨/산출물 연결 | Linux 실제 원본 4개 실행 모드, 산출물 16/16 해시 대조, 5개 시드 고정 결과 일치. 계약 CI Linux·Windows 각 74/74. Windows 원본 전체 재실행 아님 |
+| 설비·기록 복구 | Linux·Windows 각 164/164 계약 검사, 독립 SQLite 재생 대조. 실제 운영 DB, 전원 장애 및 고빈도 현장 처리 아님 |
+| LOT 계보 | 초기 SQL 100/100, 추가 알람 민감도 400/400 SQL 대조. 계약 CI Linux·Windows 각 22/22. 별도 공개 소형 예제 9개는 아래 명령으로 실행 가능 |
+
+## English summary
+
+This update separates publicly released examples, offline research summaries, and untested ideas. The existing SECOM benchmark remains provisional; none of the above changes the released model, thresholds, authorized decision process, or field-validation status.
+
+- **InterQ/CiP-DMD:** a distinct retrospective machining cohort; delaying labels was simulated, with no demonstrated advantage on the separate 2023 evaluation. Bilingual provenance-marked reports were independently checked offline; the public feedback exercise is fictional.
+- **Etch and PVD:** LAM median/global/window captures 5/6/7 of 12 induced perturbations at 10 reviews; exploratory, not an early warning or yield result. The PVD variants did not improve the fixed-budget comparison and remain unadopted.
+- **Metrology and manufacturing quality:** missing evidence can require HOLD; imputed points are not observed measurements. Robust estimation can worsen under other contamination conditions. Offline NIST reference search and calculation checks are not a public product release or certification.
+- **LOT genealogy:** the synthetic counts above demonstrate reachability conditional on correct and complete alerts. Wrong alerts can degrade selection. A separate public toy test illustrates omission and wrong-alert counterexamples; no MES or physical validation.
+- **Reproducibility and pilot design:** independent receipts, data availability, recovery, and equal-budget checks support research; they do not establish source authenticity, production approval, or field efficacy. The new MIT paper is related work, not an implemented method.
+
+The project owner set priorities and authorized this public summary. AI assisted the independent synthetic implementations, data evaluation, validation and documentation; external AI feedback was conceptual or code review as applicable, not an endorsement from any cited researcher or institution.
+
+## 공개 소형 예제 재현
+
+```sh
+python -m unittest discover -s tests -p 'test_public_lot_genealogy_example.py' -v
+```
+
+고정된 가상 입력만 사용합니다. 기존 SECOM 정본, 생산 점수, 기존 웹 실행 코드 및 별도 연구 원장은 불변입니다.

@@ -27,6 +27,15 @@ FabGuard의 기여는 새로운 최고 정확도 모델이 아니다. 다음을 
 4. 모델 결과, 현장 검증 계획, 외부 데이터 파이프라인과 3D 합성 체험의 증거 분리
 5. 동결 모델과 독립 데이터 없이는 새 성능값을 만들지 않는 fail-closed V2 경로
 
+## 2026-12-25 후속 관련 연구
+
+[공개·오프라인 연구 현황과 결과 경계](docs/research/DECEMBER_2026_RESEARCH_UPDATE.md)를 함께 읽는다.
+- EU [InterQ](https://cordis.europa.eu/project/id/958357/reporting)와 [CiP-DMD](https://zenodo.org/records/8420132): 공정·제품·검사 데이터의 시간/ID 연계.
+- [Lee/Kwon의 통계 특징 임베딩](https://arxiv.org/abs/2407.06682): 별도 LAM 센서 구간통계와 가상계측 비교를 고무한 연구. 논문 모델의 재현이나 결과 전용이 아니다.
+- [NIST/SEMATECH](https://www.itl.nist.gov/div898/handbook/), [OPC 공개 가이드](https://litopc.com/litopc/opc-guide), [WAIT](https://github.com/Bkim-git/WAIT-waterline-assimilation): 계측 가정, 원장, 오염·보류·보간을 구분하는 검토 원칙.
+- [Factory Simulator](https://github.com/denniskwon86-ai/Factory_Simulator): 제조 LOT 계보 및 업무 추적이라는 개념. 공개 가상 예제는 독자 구현이며 기업의 코드나 자료를 사용하지 않는다.
+- [Li 외, Learning to Measure](https://arxiv.org/abs/2612.06659): 검사 선택과 지연 라벨의 관계를 다룬 후속 **참고 후보**. 기존 Bosch 데이터의 독립 신규 코호트가 아니며, 구현·평가하지 않았다.
+
 ## 3. 한계와 열린 질문
 
 - 한 개의 오래된 공개 제조 데이터셋과 익명 변수만 사용한다.

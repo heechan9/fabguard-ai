@@ -1,5 +1,16 @@
 # FabGuard 작업 상태와 다음 검증
 
+## 2026-12-25 갱신 — 공개와 별도 연구의 경계
+
+점검 기준: 공개 main [adc933a](https://github.com/heechan9/fabguard-ai/commit/adc933a2081bd0c3062e55144cd03353aad0d570) (이번 문서 변경 직전). 실제 공개 합성 결과 지연 실습 [#298](https://github.com/heechan9/fabguard-ai/pull/298)은 병합 상태입니다. 별도 오프라인 연구의 검증은 [12월 연구 업데이트](../research/DECEMBER_2026_RESEARCH_UPDATE.md)에 최신 상태로 요약합니다.
+
+- 공개: 기존 연구실과 점검 흐름, 새 독립 소형 LOT 예제, 산출물의 검증 범위 설명.
+- 별도 연구: 공개 자료 InterQ·LAM/PVD 후속 비교, 품질 참고자료 검색, 계측·재현/복구·LOT 계보. 공개 모델, 운영 임계값·기존 정본 결과는 변경하지 않음.
+- 아직 확인할 범위: 사용자 Windows 원본 전체 실행, 독립 신규 생산 LOT, 실제 도구/권한·MES·장비 연결, 정식 파일럿 효과.
+- 단순 관련 연구 후보와 이미 검증한 실험을 구분. 별도 연구에 대한 CI 성공은 공개 웹 운영 배포나 현장 검증과 다릅니다.
+
+아래 9월 상태 기록은 당시 스냅샷으로 보존합니다.
+
 ## 2026-09-26 갱신 — 확인 근거와 현재 상태
 
 점검일: **2026-09-26**. 확인 기준 main: [`b807b4a`](https://github.com/heechan9/fabguard-ai/commit/b807b4ad335f6abfde699650d72e359c3147790e)
