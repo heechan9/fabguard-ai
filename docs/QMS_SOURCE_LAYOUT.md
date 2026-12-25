@@ -1,7 +1,8 @@
 # Read-only QMS source-layout candidate
 
 The small, standalone diagnostic in `fabguard.integrations.qms_source_layout`
-checks an iterable of text lines (not bytes) with explicit Time / Time Relative [s] / Ion Current [A]
+checks an iterable of text lines (not bytes), preserving line terminators as in
+normal text-file iteration or `splitlines(keepends=True)`, with explicit Time / Time Relative [s] / Ion Current [A]
 triplets and channel labels. It distinguishes declared finite pairs, blank
 slots, malformed slots, time reversals and undeclared nonempty overflow.
 It refuses to guess extra-channel identities or to fill missing data.
