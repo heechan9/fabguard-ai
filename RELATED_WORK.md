@@ -33,7 +33,7 @@ FabGuard의 기여는 새로운 최고 정확도 모델이 아니다. 다음을 
 - EU [InterQ](https://cordis.europa.eu/project/id/958357/reporting)와 [CiP-DMD](https://zenodo.org/records/8420132): 공정·제품·검사 데이터의 시간/ID 연계.
 - [Statistical feature embeddings (arXiv:2407.06682)](https://arxiv.org/abs/2407.06682): 관련 선행 문헌. 논문 모델을 재현하거나 성능을 전용하지 않았다.
 - [NIST/SEMATECH e-Handbook](https://www.itl.nist.gov/div898/handbook/): 측정 및 통계 분석의 공개 참고 자료.
-- [Li 외, Learning to Measure](https://arxiv.org/abs/2612.06659): 검사 선택과 지연 라벨의 관계를 다룬 후속 **참고 후보**. 기존 Bosch 데이터의 독립 신규 코호트가 아니며, 구현·평가하지 않았다.
+- [Li 외, Learning to Measure](https://arxiv.org/abs/2612.06659): 검사 선택과 지연 라벨의 관계를 다룬 후속 **참고 후보**. 기존 Bosch 데이터의 독립 신규 코호트가 아니다. 별도 고정 SECOM 점수의 검사·감사 비교를 수행했으나 해당 논문 모델 및 보장 자체는 구현·평가하지 않았다.
 
 ## 3. 한계와 열린 질문
 
