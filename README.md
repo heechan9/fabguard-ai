@@ -331,6 +331,7 @@
 - 사전 승인·SHA-256에 결합된 독립 데이터에 재학습 없이 점수를 내는 잠금 평가 runner
 - Fledge의 읽기 전용 asset REST API에서 데이터를 가져와 오류격리·중복방지·드리프트 경계로 전달하는 연결기
 - WSL2의 실제 Fledge v3.1.0에서 Sinusoid 수집·인증 REST pull·재시작 복구·중복격리를 로컬 검증
+- 센서 데이터가 시간 순서와 다르게 도착해도 최신 측정 시각을 되돌리지 않아 통신 장애 오경보를 방지합니다. 합성 데이터로 검증했습니다. ([PR #286](https://github.com/heechan9/fabguard-ai/pull/286))
 - SMT 웹 실행을 LOT·Unit·장비·Run·Recipe·규격 버전이 있는 합성 Fledge 이벤트로 내보내고, Frozen SPC 우선검토 큐와 사람의 판정·보류 감사 로그로 연결하는 오프라인 슬라이스([계약과 재현](docs/MANUFACTURING_REVIEW_SLICE.md))
 - Frictionless Data v5.19.0 fail-closed 계약과 Solar Data Tools v2.1.5 합성 PV 11,520행 실행 검증
 - 호주 DKASC Alice Springs 2025 관측값을 재현 가능한 정규화기로 105,120개 5분 슬롯으로 변환하고 Frictionless→SDT E2E 검증 완료([보고서](results/dkasc-alice-springs-2025/report.json) · [정규화 감사](results/dkasc-alice-springs-2025/normalization_audit.json))
