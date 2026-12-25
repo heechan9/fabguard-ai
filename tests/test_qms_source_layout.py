@@ -18,6 +18,21 @@ class QMSLayoutTests(unittest.TestCase):
         self.assertEqual([c["finite_pairs"] for c in result["declared_channels"]], [1, 1])
         self.assertFalse(result["model_input_approved"])
 
+    def test_supported_line_endings(self):
+        for ending in ("\n", "\r", "\r\n"):
+            with self.subTest(ending=repr(ending)):
+                header = [row.rstrip("\r\n") + ending for row in HEADER]
+                result = audit_qms_layout(header + ["date\t0\t1\tdate\t0\t2" + ending])
+                self.assertEqual(result["status"], "DECLARED_LAYOUT_ONLY")
+                self.assertFalse(result["final_line_unterminated"])
+                self.assertEqual([c["finite_pairs"] for c in result["declared_channels"]], [1, 1])
+
+    def test_unsupported_header_line_separator(self):
+        header = HEADER.copy()
+        header[-1] = header[-1].rstrip("\r\n").rstrip("\t") + "\u2028"
+        with self.assertRaises(ValueError):
+            audit_qms_layout(header)
+
     def test_undeclared_data_requires_hold(self):
         result = audit("date\t0\t1\tdate\t0\t2\t\t\t\tdate\t1\t3\n")
         self.assertEqual(result["status"], "HOLD")

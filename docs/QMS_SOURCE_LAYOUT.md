@@ -2,8 +2,9 @@
 
 The small, standalone diagnostic in `fabguard.integrations.qms_source_layout`
 checks an iterable of text lines (not bytes), preserving line terminators as in
-normal text-file iteration or `splitlines(keepends=True)`, with explicit Time / Time Relative [s] / Ion Current [A]
-triplets and channel labels. It distinguishes declared finite pairs, blank
+text-file iteration with CR, LF, or CRLF line endings. Other Unicode line
+separators are not supported as record delimiters. The input declares explicit
+Time / Time Relative [s] / Ion Current [A] triplets and channel labels. It distinguishes declared finite pairs, blank
 slots, malformed slots, time reversals and undeclared nonempty overflow.
 It refuses to guess extra-channel identities or to fill missing data.
 
