@@ -1,7 +1,10 @@
-"""Fictional finite-population audit, independent of any operating model."""
+"""Fictional audit and archived public score checks; no operating model changes."""
 from fractions import Fraction
 from itertools import combinations
 import unittest
+import csv
+from decimal import Decimal
+from pathlib import Path
 
 
 def fictional_estimate(roster, priority, audit, receipts, cutoff):
@@ -64,6 +67,41 @@ class PublicRandomAuditExample(unittest.TestCase):
 
     def test_full_inspection(self):
         self.assertEqual(fictional_estimate("AB", "AB", (), [("A",0,0),("B",1,0)], 0), 1)
+
+    def test_outcome_dependent_delay_complete_case_bias(self):
+        roster = tuple("ABCDE")
+        y = dict(zip(roster, (1, 1, 0, 0, 0)))
+        early = []
+        eventual = []
+        for pair in combinations(roster, 2):
+            receipts = [(key, y[key], y[key]) for key in pair]
+            early.append(fictional_estimate(roster, (), pair, receipts, 0))
+            eventual.append(fictional_estimate(roster, (), pair, receipts, 1))
+        completed = [value for value in early if value is not None]
+        self.assertEqual(len(early), 10)
+        self.assertEqual(len(completed), 3)
+        self.assertEqual(early.count(None), 7)
+        self.assertEqual(sum(completed) / len(completed), 0)
+        self.assertEqual(sum(eventual) / len(eventual), 2)
+
+    def test_frozen_secom_rank_bands(self):
+        # Uses only the already public canonical score table, not fresh model inference.
+        path = Path(__file__).resolve().parents[1] / "results/v1/priority_table.csv"
+        with path.open(encoding="utf-8", newline="") as stream:
+            records = list(csv.DictReader(stream))
+        self.assertEqual(len(records), 392)
+        self.assertEqual(len({row["sample_id"] for row in records}), 392)
+        self.assertEqual(sum(int(row["label"]) for row in records), 24)
+        self.assertTrue(all(row["label"] in ("0", "1") for row in records))
+        records.sort(key=lambda row: (row["timestamp"], row["sample_id"]))
+        bands = [0, 0, 0]
+        for start in range(0, 392, 98):
+            group = sorted(records[start:start+98],
+                           key=lambda row: (-Decimal(row["risk_score"]), row["sample_id"]))
+            labels = [int(row["label"]) for row in group]
+            for i, part in enumerate((labels[:6], labels[6:10], labels[10:])):
+                bands[i] += sum(part)
+        self.assertEqual(bands, [5, 0, 19])
 
     def test_bad_cutoff(self):
         with self.assertRaises(ValueError):
