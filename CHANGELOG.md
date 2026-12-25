@@ -3,7 +3,7 @@
 ## 2026-12-25 — Research evidence and public scope
 
 - Added a [bilingual research summary](docs/research/DECEMBER_2026_RESEARCH_UPDATE.md) for the 24–25 December work: public-data evidence, independent offline and synthetic research, negative findings, and outstanding validation. No private research implementation, data, or model is published.
-- Added a standalone fictional split/merge LOT example and nine tests for balanced omissions, same-count rewiring, reference and alert consistency, quantity failure, and equal-budget capture. It does not enter the web application or operating model. Added nine independent toy metrology tests for public-reference-inspired spatial evidence, robust repeated observations, and row-window statistics; not implementations of the cited authors’ research.
+- Added a standalone fictional split/merge LOT example and nine tests for balanced omissions, same-count rewiring, reference and alert consistency, quantity failure, and equal-budget capture. It does not enter the web application or operating model. Added nine independent toy metrology tests for spatial evidence, robust repeated observations, and row-window statistics; independently implemented fictional examples.
 - Preserved the canonical SECOM results, existing public feedback lab ([#298](https://github.com/heechan9/fabguard-ai/pull/298)), thresholds and historical status notes; no production validation or new deployment assertion.
 
 ## 2026-09-26 — Equipment CSV screening
