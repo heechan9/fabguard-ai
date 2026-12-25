@@ -6,8 +6,8 @@ triplets and channel labels. It distinguishes declared finite pairs, blank
 slots, malformed slots, time reversals and undeclared nonempty overflow.
 It refuses to guess extra-channel identities or to fill missing data.
 
-- `HOLD`: unexpected overflow, malformed slots, reversal, empty input or an
-  empty declared channel.
+- `HOLD`: unexpected overflow, malformed slots, reversal, no data rows or an
+  empty declared channel (after a complete header).
 - `PARTIAL_DECLARED_ONLY`: only declared fields, with blank slots.
 - `DECLARED_LAYOUT_ONLY`: declared layout, not physical validation.
 - An incomplete eight-row header, invalid declared column triplets or channel
