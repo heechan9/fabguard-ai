@@ -37,6 +37,8 @@
 
 [Lee와 Kwon의 통계 특징 임베딩 연구](https://arxiv.org/abs/2407.06682)에서 구간별 요약이라는 개념을 가져와 [LAM 9600 공개 센서 데이터](https://www.eigenvector.com/data/Etch/index.html)의 독립적인 비-Transformer 방법을 오프라인에서 비교했습니다. 기존에 탐색한 데이터의 재분석입니다.
 
+기존 [공개 LAM 보고서 실험 B](https://github.com/heechan9/fabguard-ai/blob/cc3a5cd2569d49087b3c03d5b6b9ae9d25a21d46/docs/research/LAM9600_OFFLINE_BENCHMARK.md)는 장비 단독 129장 중 앞 20회가 모두 4단계이고 시간값이 증가하는 기록을 사용했습니다. 평가 차수 31·33의 84장(41+43), 의도적 이상 11장(5+6), 10건 검사에서 전체 중앙값 4 → 앞 20회 중앙값 6을 포착했습니다. 이번 구간통계 연구는 장비–OES ID·정답 일치 126쌍에서 시작해 길이 3인 정상 기록 한 장을 공통 보류(125장)하고, 평가 차수 31·33의 83장(42+41)·이상 12장(6+6)을 사용했습니다. OES 신호 자체는 점수에 넣지 않았습니다. 기존 초기 관측 필터와 달리 전체 기록의 상대 행 구간 통계를 비교하므로, 두 수치는 동일 코호트의 재평가나 정답 변경이 아닙니다. 기존 4→6 기록은 그대로 유지합니다.
+
 | 조건 | 분모 / 동일 검사량 | 포착한 의도적 이상 |
 |---|---|---:|
 | 전체 중앙값 | 83개 웨이퍼, 이상 12개, 10건 | 5 |
@@ -108,7 +110,7 @@
 This update separates publicly released examples, offline research summaries, and untested ideas. The existing SECOM benchmark remains provisional; none of the above changes the released model, thresholds, authorized decision process, or field-validation status.
 
 - **InterQ/CiP-DMD:** a distinct retrospective machining cohort; delaying labels was simulated, with no demonstrated advantage on the separate 2023 evaluation. Bilingual provenance-marked reports were independently checked offline; the public feedback exercise is fictional.
-- **Etch and PVD:** LAM median/global/window captures 5/6/7 of 12 induced perturbations at 10 reviews; exploratory, not an early warning or yield result. The PVD variants did not improve the fixed-budget comparison and remain unadopted.
+- **Etch and PVD:** The new matched machine/OES cohort holds one short normal trace, then evaluates 83 wafers/12 induced perturbations (K=10), with median/global/window capture 5/6/7. The older machine-only first-20-observation filter used a different 84-wafer/11-perturbation cohort and compared 4/6; both results remain separate. Not an early warning or yield result. The PVD variants did not improve the fixed-budget comparison and remain unadopted.
 - **Metrology and manufacturing quality:** missing evidence can require HOLD; imputed points are not observed measurements. Robust estimation can worsen under other contamination conditions. Offline NIST reference search and calculation checks are not a public product release or certification.
 - **LOT genealogy:** the synthetic counts above demonstrate reachability conditional on correct and complete alerts. Wrong alerts can degrade selection. A separate public toy test illustrates omission and wrong-alert counterexamples; no MES or physical validation.
 - **Reproducibility and pilot design:** independent receipts, data availability, recovery, and equal-budget checks support research; they do not establish source authenticity, production approval, or field efficacy. The new MIT paper is related work, not an implemented method.
