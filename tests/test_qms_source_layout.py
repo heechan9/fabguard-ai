@@ -1,0 +1,86 @@
+import unittest
+from fabguard.integrations.qms_source_layout import audit_qms_layout
+
+HEADER = ["meta\n"] * 6 + [
+    "\t\tmass 1\t\t\tmass 2\t\n",
+    "Time\tTime Relative [s]\tIon Current [A]\tTime\tTime Relative [s]\tIon Current [A]\t\n",
+]
+
+
+def audit(*rows):
+    return audit_qms_layout(HEADER + list(rows))
+
+
+class QMSLayoutTests(unittest.TestCase):
+    def test_declared_channels(self):
+        result = audit("date\t0\t1\tdate\t0\t2\n")
+        self.assertEqual(result["status"], "DECLARED_LAYOUT_ONLY")
+        self.assertEqual([c["finite_pairs"] for c in result["declared_channels"]], [1, 1])
+        self.assertFalse(result["model_input_approved"])
+
+    def test_undeclared_data_requires_hold(self):
+        result = audit("date\t0\t1\tdate\t0\t2\t\t\t\tdate\t1\t3\n")
+        self.assertEqual(result["status"], "HOLD")
+        self.assertEqual(result["overflow_rows"], 1)
+        self.assertEqual(result["overflow_nonempty_fields"], 3)
+        self.assertEqual(result["overflow_occupied_triplets"], 1)
+        self.assertEqual([c["finite_pairs"] for c in result["declared_channels"]], [1, 1])
+
+    def test_extra_blank_fields_are_not_data(self):
+        self.assertEqual(audit("date\t0\t1\tdate\t0\t2\t\t\n")["status"],
+                         "DECLARED_LAYOUT_ONLY")
+
+    def test_short_row_preserves_missingness(self):
+        result = audit("date\t0\t1\tdate\t0\t2\n", "date\t1\t2\n")
+        self.assertEqual(result["status"], "PARTIAL_DECLARED_ONLY")
+        self.assertEqual(result["declared_channels"][1]["blank_slots"], 1)
+
+    def test_missing_only_channel_holds(self):
+        self.assertEqual(audit("date\t0\t1\n")["status"], "HOLD")
+
+    def test_nonfinite_and_partial_slots_hold(self):
+        for bad in ("date\tNaN\t1", "date\t1\tInf", "\t1\t1", "date\t0\t"):
+            with self.subTest(bad=bad):
+                result = audit(bad + "\tdate\t0\t2\n")
+                self.assertEqual(result["status"], "HOLD")
+                self.assertEqual(result["declared_channels"][0]["malformed_slots"], 1)
+
+    def test_channel_time_reversal_holds(self):
+        result = audit("date\t2\t1\tdate\t0\t2\n", "date\t1\t1\tdate\t1\t2\n")
+        self.assertEqual(result["status"], "HOLD")
+        self.assertEqual(result["declared_channels"][0]["relative_time_reversals"], 1)
+
+    def test_empty_stream_holds(self):
+        self.assertEqual(audit()["status"], "HOLD")
+
+    def test_reject_wrong_units(self):
+        bad = HEADER.copy()
+        bad[-1] = bad[-1].replace("Ion Current [A]", "Ion Current [mA]")
+        with self.assertRaises(ValueError):
+            audit_qms_layout(bad)
+
+    def test_reject_truncated_header(self):
+        with self.assertRaises(ValueError):
+            audit_qms_layout(HEADER[:7])
+
+    def test_extra_label_rejected(self):
+        bad = HEADER.copy()
+        bad[-2] = bad[-2] + "undeclared"
+        with self.assertRaises(ValueError):
+            audit_qms_layout(bad)
+
+    def test_duplicate_labels_rejected(self):
+        bad = HEADER.copy()
+        bad[-2] = bad[-2].replace("mass 2", "mass 1")
+        with self.assertRaises(ValueError):
+            audit_qms_layout(bad)
+
+    def test_evidence_not_inferred(self):
+        result = audit("unparsed timestamp\t0\t1\tunparsed timestamp\t0\t2\n")
+        for key in ("calibration_verified", "absolute_time_verified",
+                    "wafer_identity_verified", "model_input_approved"):
+            self.assertIs(result[key], False)
+
+
+if __name__ == "__main__":
+    unittest.main()
