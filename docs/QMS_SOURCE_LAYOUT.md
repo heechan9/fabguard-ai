@@ -10,7 +10,9 @@ It refuses to guess extra-channel identities or to fill missing data.
   empty declared channel.
 - `PARTIAL_DECLARED_ONLY`: only declared fields, with blank slots.
 - `DECLARED_LAYOUT_ONLY`: declared layout, not physical validation.
-- Invalid header shape or units raises an error.
+- An incomplete eight-row header, invalid declared column triplets or channel
+  labels, and unit mismatches raise an error. The preceding metadata rows
+  are not semantically validated.
 
 All three statuses keep model input approval, calibration, absolute time
 and wafer identity unverified. Relative time is not calendar chronology.

@@ -65,7 +65,7 @@ class QMSLayoutTests(unittest.TestCase):
 
     def test_extra_label_rejected(self):
         bad = HEADER.copy()
-        bad[-2] = bad[-2] + "undeclared"
+        bad[-2] = bad[-2].replace("\t\n", "\tundeclared\n")
         with self.assertRaises(ValueError):
             audit_qms_layout(bad)
 
@@ -76,10 +76,17 @@ class QMSLayoutTests(unittest.TestCase):
             audit_qms_layout(bad)
 
     def test_evidence_not_inferred(self):
-        result = audit("unparsed timestamp\t0\t1\tunparsed timestamp\t0\t2\n")
-        for key in ("calibration_verified", "absolute_time_verified",
-                    "wafer_identity_verified", "model_input_approved"):
-            self.assertIs(result[key], False)
+        cases = {
+            "DECLARED_LAYOUT_ONLY": audit("unparsed timestamp\t0\t1\tunparsed timestamp\t0\t2\n"),
+            "PARTIAL_DECLARED_ONLY": audit("date\t0\t1\tdate\t0\t2\n", "date\t1\t1\n"),
+            "HOLD": audit("date\t0\t1\tdate\t0\t2\tdate\t1\t3\n"),
+        }
+        for status, result in cases.items():
+            with self.subTest(status=status):
+                self.assertEqual(result["status"], status)
+                for key in ("calibration_verified", "absolute_time_verified",
+                            "wafer_identity_verified", "model_input_approved"):
+                    self.assertIs(result[key], False)
 
 
 if __name__ == "__main__":
