@@ -35,7 +35,7 @@
 
 ### 2. 식각과 PVD — 같은 예산으로 비교하기
 
-[Lee와 Kwon의 통계 특징 임베딩 연구](https://arxiv.org/abs/2407.06682)에서 구간별 요약이라는 개념을 가져와 [LAM 9600 공개 센서 데이터](https://www.eigenvector.com/data/Etch/index.html)의 독립적인 비-Transformer 방법을 오프라인에서 비교했습니다. 기존에 탐색한 데이터의 재분석입니다.
+[이경택(Gyeong Taek Lee)·Oh-Ran Kwon의 통계 특징 임베딩 연구](https://arxiv.org/abs/2407.06682)에서 구간별 요약이라는 개념을 가져와 [LAM 9600 공개 센서 데이터](https://www.eigenvector.com/data/Etch/index.html)의 독립적인 비-Transformer 방법을 오프라인에서 비교했습니다. 기존에 탐색한 데이터의 재분석입니다.
 
 기존 [공개 LAM 보고서 실험 B](https://github.com/heechan9/fabguard-ai/blob/cc3a5cd2569d49087b3c03d5b6b9ae9d25a21d46/docs/research/LAM9600_OFFLINE_BENCHMARK.md)는 장비 단독 129장 중 앞 20회가 모두 4단계이고 시간값이 증가하는 기록을 사용했습니다. 평가 차수 31·33의 84장(41+43), 의도적 이상 11장(5+6), 10건 검사에서 전체 중앙값 4 → 앞 20회 중앙값 6을 포착했습니다. 이번 구간통계 연구는 장비–OES ID·정답 일치 126쌍에서 시작해 길이 3인 정상 기록 한 장을 공통 보류(125장)하고, 평가 차수 31·33의 83장(42+41)·이상 12장(6+6)을 사용했습니다. OES 신호 자체는 점수에 넣지 않았습니다. 기존 초기 관측 필터와 달리 전체 기록의 상대 행 구간 통계를 비교하므로, 두 수치는 동일 코호트의 재평가나 정답 변경이 아닙니다. 기존 4→6 기록은 그대로 유지합니다.
 
@@ -51,14 +51,14 @@
 
 ### 3. 계측 신뢰성과 실험 자료
 
-[공개 OPC 설명](https://litopc.com/litopc/opc-guide)에서 착안한 측정 위치·조건과 오류 표시 연구, [WAIT 공개 연구](https://github.com/Bkim-git/WAIT-waterline-assimilation)에서 착안한 관측·보류·보간의 분리 연구를 독립적인 합성 비교로 검토했습니다. 원저자 코드나 장비 자료를 복제하지 않았습니다.
+[이민철(Min-Cheol Lee)의 공개 OPC 설명](https://litopc.com/litopc/opc-guide)에서 착안한 측정 위치·조건과 오류 표시 연구, [김병욱(Byunguk Kim)의 WAIT 공개 연구](https://github.com/Bkim-git/WAIT-waterline-assimilation)에서 착안한 관측·보류·보간의 분리 연구를 각각 독립적인 합성 비교로 검토했습니다. 원저자 코드나 장비 자료를 복제하지 않았습니다.
 
-- 합성 계측 증거 연구에서는 증거가 부족하거나 이상이 있는 입력에 단순 평균만 적용하면 정상으로 잘못 보일 수 있었습니다. 새로 확인한 신호와 새 보류를 분리했고, 실제로 측정하지 않은 위치의 변화는 검출할 수 없었습니다.
-- 합성 반복 계측 연구는 고립된 오염에 강건한 추정량과 다수 오염에서 악화되는 조건을 비교했습니다. 보류 위치를 맞춘 채택 관측 집합에서는 강건 추정의 개선이 없었습니다. 보간은 표시용으로만 엄격히 분리하고 점수에는 넣지 않았습니다.
+- **이민철 공개 자료 착안 — 합성 계측 증거:** 480개 기록의 독립 검산과 입력 검증. 증거 부족·이상 조건 360개 중 단순 평균이 잘못 OK로 표시한 280개는 증거 게이트에서 새 검토 신호 40개와 새 HOLD 240개로 나뉘었습니다. 신호는 실제 물리 결함 검출이 아니고 HOLD도 양성 포착에 합산하지 않습니다. 미측정 위치의 이상 40개는 검출하지 못했습니다. 기존 공개 Bosch 식각 자료의 공간 오차 비교도 우위가 없어 후보를 채택하지 않았습니다.
+- **김병욱 공개 자료 착안 — 합성 반복 계측:** 43,200행 대조와 별도 Huber 강건 추정 계산 검산. 단발 오염 전체의 오차는 개선됐지만 다수 오염에선 악화했습니다. 저장 결과를 동일 보류 위치(2,524개)와 양쪽 모두 채택한 5,876개로 나누어 보니, 공통 채택 집합의 MAE는 평균 0.04249054 → Huber 0.04254026으로 개선되지 않았습니다. 단발 개선은 보류된 측정에서 발생했습니다. 보간은 표시용으로만 분리하고 점수에는 넣지 않습니다.
 - [Helios 공개 프로젝트](https://github.com/arocavanaclocha/helios)에서 착안한 광학 조건·기록 흐름은 가상 취득 조건의 탐색으로 제한했습니다. 실제 보정값·장비 상태·원자료의 진위·현장 정확도를 확인한 것은 아닙니다.
 - 학교 계측·패키징 교육 자료는 내부에서 원본 재현-단위/조건 감사-결측 보류를 별도로 검토했습니다. 전류 단위가 명시되지 않은 입력은 환산·성능 보고하지 않습니다. 교육 자료의 원본·개별 측정값·수치 집계는 공개하지 않습니다.
 
-새 계측 연구와 강건 추정 변형은 운영 기본값으로 채택하지 않습니다. 참고 출처와 실제 구현도 별개입니다.
+새 계측 연구와 강건 추정 변형은 운영 기본값으로 채택하지 않습니다. 참고 출처와 실제 구현도 별개입니다. 새 [공개 소형 계측 예제](../../tests/test_public_metrology_reference_examples.py)는 세 연구 주제의 원리만 별도 가상값으로 보여 줍니다: 이민철(전체 평균이 국소 신호를 가리는 반례 및 측정 누락 보류), 김병욱(단발·다수 오염의 Huber 위치 추정 차이 및 동일 원장 대조), 이경택(평균·중앙값이 같은 기록의 순서별 구간 통계 차이). 원저자의 방법 구현, 새 실제 계측값 및 별도 대규모 연구의 재현 코드는 아닙니다.
 
 ### 4. LOT 계보 — 완전성과 알람 품질
 
@@ -111,7 +111,7 @@ This update separates publicly released examples, offline research summaries, an
 
 - **InterQ/CiP-DMD:** a distinct retrospective machining cohort; delaying labels was simulated, with no demonstrated advantage on the separate 2023 evaluation. Bilingual provenance-marked reports were independently checked offline; the public feedback exercise is fictional.
 - **Etch and PVD:** The new matched machine/OES cohort holds one short normal trace, then evaluates 83 wafers/12 induced perturbations (K=10), with median/global/window capture 5/6/7. The older machine-only first-20-observation filter used a different 84-wafer/11-perturbation cohort and compared 4/6; both results remain separate. Not an early warning or yield result. The PVD variants did not improve the fixed-budget comparison and remain unadopted.
-- **Metrology and manufacturing quality:** missing evidence can require HOLD; imputed points are not observed measurements. Robust estimation can worsen under other contamination conditions. Offline NIST reference search and calculation checks are not a public product release or certification.
+- **Metrology and manufacturing quality:** Min-Cheol Lee-inspired synthetic evidence gates yielded 40 additional review signals and 240 new holds, not 280 detected defects. Byunguk Kim-inspired robustness experiments found no Huber improvement on the identical 5,876 accepted records. Missing evidence can require HOLD; imputed points are not observations. A separate public toy test demonstrates both concepts and Lee/Kwon-inspired relative-row-window statistics. NIST reference checks are not a public product release or certification.
 - **LOT genealogy:** the synthetic counts above demonstrate reachability conditional on correct and complete alerts. Wrong alerts can degrade selection. A separate public toy test illustrates omission and wrong-alert counterexamples; no MES or physical validation.
 - **Reproducibility and pilot design:** independent receipts, data availability, recovery, and equal-budget checks support research; they do not establish source authenticity, production approval, or field efficacy. The new MIT paper is related work, not an implemented method.
 
@@ -121,6 +121,7 @@ The project owner set priorities and authorized this public summary. AI assisted
 
 ```sh
 python -m unittest discover -s tests -p 'test_public_lot_genealogy_example.py' -v
+python -m unittest discover -s tests -p 'test_public_metrology_reference_examples.py' -v
 ```
 
 고정된 가상 입력만 사용합니다. 기존 SECOM 정본, 생산 점수, 기존 웹 실행 코드 및 별도 연구 원장은 불변입니다.
