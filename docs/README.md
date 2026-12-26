@@ -91,6 +91,8 @@
 
 ## 수집·연동 계약과 별도 도메인 검증
 
+- [QMS 입력 구조 읽기 전용 진단](QMS_SOURCE_LAYOUT.md) — 선언 채널 및 누락·초과 열 점검; 합성 검증, 운영 모델 적용 아님.
+
 - [Fledge 연계 준비 계약](FLEDGE_ADAPTER_CONTRACT.md)
 - [Fledge operational validation slice](FLEDGE_OPERATIONAL_VALIDATION.md)
 - [Fledge upstream contribution readiness](FLEDGE_UPSTREAM_READINESS.md)
