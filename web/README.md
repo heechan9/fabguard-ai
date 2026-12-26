@@ -29,6 +29,21 @@
 | 이미지·아이콘 | [assets/](assets/) | 출처와 라이선스를 함께 확인 |
 | 웹 동작 검증 | [tests/web/](../tests/web/) | [CI 정의](../.github/workflows/ci.yml) |
 
+## 반도체 연구실 코드와 상태 (2026-12-08 스냅샷)
+
+TFT·AFM은 공개 main [`bcb267b`](https://github.com/heechan9/fabguard-ai/commit/bcb267b42e349beb6fa4aae66e6ed3c4b6a6b3c8)에 포함되며, [해당 운영 배포](https://vercel.com/heechan9/fabguard-ai/8tmnXdF8fsBdogB56zdcdWuwFcp8)의 SHA 일치·READY 메타데이터를 확인한 상태입니다. NAND·프로브·LAM·통합 연구실은 [Draft #273](https://github.com/heechan9/fabguard-ai/pull/273)의 `8479ce0` 검증 후보이며 이 스냅샷에서 main 미병합·운영 미반영입니다. 후보 파일은 고정 커밋으로 연결합니다.
+
+| 경로 | 진입·계산 코드 | 구분 |
+|---|---|---|
+| `/tft/index.html` | [화면](tft/index.html) · [계산](tft/model.mjs) | main · 합성 곡선 복원 |
+| `/afm/index.html` | [화면](afm/index.html) · [계산](afm/model.mjs) | main · 합성 표면 비교 |
+| `/nand/index.html` | [후보 화면](https://github.com/heechan9/fabguard-ai/blob/8479ce01c5baa07c3abe02de45a20b8e2fef7ae4/web/nand/index.html) · [계산](https://github.com/heechan9/fabguard-ai/blob/8479ce01c5baa07c3abe02de45a20b8e2fef7ae4/web/nand/model.mjs) | #273 · 합성 깊이별 관측 |
+| `/probe/index.html` | [후보 화면](https://github.com/heechan9/fabguard-ai/blob/8479ce01c5baa07c3abe02de45a20b8e2fef7ae4/web/probe/index.html) · [계산](https://github.com/heechan9/fabguard-ai/blob/8479ce01c5baa07c3abe02de45a20b8e2fef7ae4/web/probe/model.mjs) | #273 · 합성 측정 근거 |
+| `/lam9600/index.html` | [후보 화면](https://github.com/heechan9/fabguard-ai/blob/8479ce01c5baa07c3abe02de45a20b8e2fef7ae4/web/lam9600/index.html) · [계산](https://github.com/heechan9/fabguard-ai/blob/8479ce01c5baa07c3abe02de45a20b8e2fef7ae4/web/lam9600/model.mjs) | #273 · 고정 공개 집계와 별도 합성 비교 |
+| `/research-hub/index.html` | [후보 화면](https://github.com/heechan9/fabguard-ai/blob/8479ce01c5baa07c3abe02de45a20b8e2fef7ae4/web/research-hub/index.html) · [계산](https://github.com/heechan9/fabguard-ai/blob/8479ce01c5baa07c3abe02de45a20b8e2fef7ae4/web/research-hub/model.mjs) | #273 · 독립 연구실 탐색·실행 |
+
+각 연구실의 단위·분모·보류 조건은 해당 화면과 계산 코드에서 확인합니다. [AFM 브라우저 검사](../verification/check_afm_lab.cjs)와 [후보 통합 브라우저 검사](https://github.com/heechan9/fabguard-ai/blob/8479ce01c5baa07c3abe02de45a20b8e2fef7ae4/verification/check_research_hub.cjs)는 검사 코드이며, 실제 통과 여부는 대상 SHA의 실행 결과로 확인해야 합니다. 합성 계산·공개 집계, 배포 READY, 실제 브라우저 확인과 제조 현장 검증은 각각 별도 근거입니다.
+
 ## 로컬에서 보기
 
 저장소 루트에서 실행한다.
