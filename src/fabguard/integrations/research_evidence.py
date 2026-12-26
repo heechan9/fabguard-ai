@@ -146,6 +146,12 @@ def audit_image_lineage(records):
 def _timestamp(value):
     if not isinstance(value, str) or not TIMESTAMP.fullmatch(value) or value.endswith("-00:00"):
         raise ValueError("timestamp must be a timezone-qualified ISO string")
+    # Python 3.10 accepts a numeric UTC offset and 3 or 6 fraction digits.
+    # Preserve the same instant for every accepted lexical form.
+    if value.endswith("Z"):
+        value = value[:-1] + "+00:00"
+    value = re.sub(r"\.([0-9]{1,6})(?=[+-])",
+                   lambda match: "." + match.group(1).ljust(6, "0"), value)
     parsed = datetime.fromisoformat(value)
     if parsed.utcoffset() is None:
         raise ValueError("timezone required")

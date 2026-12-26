@@ -57,7 +57,8 @@ threshold certification or split approval is performed.
 ## 3. PVD-style completed-LOT snapshot timing
 
 `audit_completed_lot_snapshot(records, decision_at)` accepts 1–1,000
-declarations with unique `wafer_id`, `lot_id`, and these separate timestamps:
+declarations with a unique `wafer_id`, a required `lot_id` (shared across wafers
+in the same LOT), and these separate timestamps:
 
 - `wafer_completed_at`
 - `features_available_at`
@@ -65,7 +66,8 @@ declarations with unique `wafer_id`, `lot_id`, and these separate timestamps:
 - `lot_completion_available_at`
 
 Use ISO 8601 date/time with seconds and explicit offset (e.g. Z); the
-unknown offset -00:00 is rejected.
+unknown offset -00:00 is rejected. Fractions of one to six decimal digits and
+terminal Z are normalized without changing the represented instant.
 Unknown timestamps remain withheld; future times and impossible ordering are
 flagged, including LOT closure before the wafer's completion and LOT closure
 record availability before closure. Conflicting declared closure/availability
@@ -86,10 +88,13 @@ PYTHONPATH=src python -O -B -m unittest discover -s tests -p test_research_evide
 The fixed fabricated fixtures check missing and contradictory declarations,
 pixel interval boundaries, hash collisions, pair conservation, missing
 fingerprints, late LOT/feature records, duplicate identifiers and timezone
-boundaries. On Python 3.12.16, all 27 tests passed in normal and optimized
-mode. Separate temporary mutations removing the interval mismatch, exact
+boundaries. On Python 3.12.16, all 28 tests passed in normal and optimized
+mode; Python 3.10.22 also passed all 28 in both modes. Separate temporary
+mutations removing the interval mismatch, exact
 image match, and future-time checks each failed the relevant regressions in
-both modes. They provide contract regression evidence only, not measured
+both modes. Python 3.10-only mutations removing UTC suffix or fractional
+normalization also failed the relevant tests in both modes. They provide
+contract regression evidence only, not measured
 performance. The V1 evaluation, ranking, canonical artifacts and web
 deployment scope are unchanged.
 

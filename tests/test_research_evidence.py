@@ -158,6 +158,20 @@ class SnapshotTests(unittest.TestCase):
         r = audit_completed_lot_snapshot([event(features_available_at="2026-01-01T19:00:00+09:00")], DECISION)
         self.assertEqual(r["declaration_checks_passed"], 1)
 
+    def test_fractional_seconds_all_supported_precisions(self):
+        for digits in ("1", "12", "123", "1234", "12345", "123456"):
+            for offset in ("Z", "+00:00", "+09:00"):
+                hour = "19" if offset == "+09:00" else "10"
+                event_time = f"2026-01-01T{hour}:00:00.{digits}{offset}"
+                equivalent = f"2026-01-01T10:00:00.{digits.ljust(6, '0')}+00:00"
+                with self.subTest(digits=digits, offset=offset):
+                    same = audit_completed_lot_snapshot(
+                        [event(features_available_at=event_time)], equivalent)
+                    self.assertEqual(same["declaration_checks_passed"], 1)
+                    earlier = audit_completed_lot_snapshot(
+                        [event(features_available_at=event_time)], DECISION)
+                    self.assertIn("future_features_available_at", earlier["reasons"])
+
     def test_bad_order(self):
         r = audit_completed_lot_snapshot([event(lot_completed_at="2026-01-01T08:00:00Z",
                          lot_completion_available_at="2026-01-01T07:00:00Z")], DECISION)
