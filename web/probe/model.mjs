@@ -23,7 +23,7 @@ function fixture(mode='valid'){
 function audit(input){
  const plan=input?.direction==='reverse'?[2,1.5,1,.5,0]:[0,.5,1,1.5,2];
  const withheld=(reason)=>({state:'withheld',reason,planned:5,received:Array.isArray(input?.records)?input.records.length:0,eligible:0,withheld:5,unmatched:0,rows:plan.map((v,index)=>({index,plannedV:v,voltageV:null,currentNA:null,state:'withheld',reason})),segments:[]});
- if(input?.kind!=='synthetic_probe_v1'||!['forward','reverse'].includes(input.direction)||input.device!=='SYNTH-D01'||input.pad!=='P1'||input.sweep!=='S1'||input.cutoff!==100||!Array.isArray(input.voltages)||input.voltages.length!==5||input.voltages.some((v,i)=>v!==plan[i])||!Array.isArray(input.records)||input.records.length>20)return withheld('invalid_contract');
+ if(input?.kind!=='synthetic_probe_v1'||!['forward','reverse'].includes(input.direction)||input.device!=='SYNTH-D01'||input.pad!=='P1'||input.sweep!=='S1'||input.cutoff!==100||!Array.isArray(input.voltages)||input.voltages.length!==5||!plan.every((v,i)=>Object.hasOwn(input.voltages,i)&&input.voltages[i]===v)||!Array.isArray(input.records)||input.records.length>20)return withheld('invalid_contract');
  const groups=Array.from({length:5},()=>[]);let unmatched=0;
  for(const r of input.records){if(!Number.isInteger(r?.index)||r.index<0||r.index>=5){unmatched++;continue;}groups[r.index].push(r);}
  const rows=groups.map((group,index)=>{
