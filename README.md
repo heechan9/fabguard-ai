@@ -18,9 +18,11 @@
 
 각 데이터에서 별도로 수행한 오프라인 평가입니다. 실제 공장에 설치해 수율 개선이나 자동 불량 판정을 검증한 것은 아닙니다.
 
-### 최근 연구 업데이트 · 2026-12-25
+### 최근 연구 업데이트 · 2026-12-26
 
 [12월 24~25일 연구·검증 요약 (한/영)](docs/research/DECEMBER_2026_RESEARCH_UPDATE.md)에서 공개 CiP-DMD 가공 자료, 식각·PVD 비교, 계측 증거, 품질 자료 수집, 재현·복구 및 LOT 계보 연구를 구분해 확인할 수 있습니다. **기존 SECOM 정본과 공개 운영 모델은 그대로이며**, 별도 오프라인 연구 결과를 현장 실증으로 해석하지 않습니다. 새 [합성 LOT 예제](tests/test_public_lot_genealogy_example.py)와 [합성 계측 예제](tests/test_public_metrology_reference_examples.py)는 원장 누락·알람 오류·국소 신호·반복 관측·구간 통계의 반례를 보여 줍니다.
+
+**2026-12-26 공개판 확인** · [기준 커밋 `1471431`](https://github.com/heechan9/fabguard-ai/commit/1471431adc05b461abe775f1fdb847886cbc2c9a): [#302](https://github.com/heechan9/fabguard-ai/pull/302)로 네덜란드 TU/e QMS 공개 자료의 선언 열 구조를 검토하는 [읽기 전용 입력 진단](docs/QMS_SOURCE_LAYOUT.md)을 병합했습니다. 누락·비수치·상대시간 역전·미선언 필드를 구분하고, 불명확한 채널을 추정하거나 입력을 승인하지 않습니다. 공개 저장소의 합성 테스트와 CI·CodeQL·wheel 검사를 확인했으며, 해당 기준 커밋의 [Vercel 성공 상태](https://vercel.com/heechan9/fabguard-ai/98PLBrNVCyZ5sNwoLw1v43mJr4eV)도 확인했습니다. QMS 진단은 오프라인 Python 기능으로 웹 UI에 연결되었다는 뜻이 아닙니다. 실제 계측 보정·웨이퍼 식별·양산 성능·SECOM 모델 승격의 근거는 아닙니다.
 
 **원리 체험:** [장비 CSV 점검](https://fabguard-ai.vercel.app/equipment/) · [TFT 합성 곡선](https://fabguard-ai.vercel.app/tft/index.html) · [AFM 합성 표면](https://fabguard-ai.vercel.app/afm/index.html)
 
@@ -235,7 +237,7 @@
 
 ## Global data roadmap
 
-*국가별 데이터 계획*
+*공개판 기준 국가별 데이터 및 검증 계획*
 
 서로 다른 국가를 단순히 늘리는 것이 아니라, **관측·추정·기준·합성 데이터가 같은 검증 규칙과 감사 기록을 통과하는지** 단계적으로 확인합니다.
 
@@ -247,6 +249,7 @@
 | 🇬🇧 영국 | **Sheffield Solar PV_Live** | GB 국가 태양광 발전량 추정값 | ✅ 2025년 17,520개 구간 E2E 검증 완료 |
 | 🇪🇺 유럽연합 | **JRC PVGIS** | 기상·일사량 기반 기준·모델값 | ✅ Brussels 2020년 8,784개 구간 E2E 검증 완료 |
 | 🇫🇷 프랑스 | **RTE éCO2mix · Enedis · Météo-France** | 수정 이력·배전망 태양광·관측 기상 | 🟡 Enedis 17,568구간·Météo-France 8,784시간 E2E 검증 완료, RTE 연간 17,568구간 E2E 완료·품질 경고 유지 |
+| 🇳🇱 네덜란드 | **[TU/e QMS](docs/QMS_SOURCE_LAYOUT.md)** | 선언 채널·누락·초과 필드의 입력 구조 진단 | ✅ 공개 오프라인 진단 및 합성 검증 병합; 물리 계측 검증·운영 모델 적용 아님 |
 
 <a id="tool-roles"></a>
 
@@ -262,7 +265,7 @@
 | 의사결정·감사 | 🇰🇷 **FabGuard AI** | 우선점검 결과와 출처·버전·해시·판단 경계를 기록 |
 | 최종 판단 | 👷 **현장 엔지니어** | 실제 설비·공정 맥락을 확인하고 조치를 결정 |
 
-> **현재 검증 범위:** Fledge Sinusoid와 Solar Data Tools 기반 호주 DKASC, 영국 PV_Live, EU JRC PVGIS, 프랑스 Enedis의 계약·E2E 검증을 완료했습니다. Météo-France는 별도의 관측 기상 맥락으로 검증했으며 SDT 전력 입력으로 사용하지 않습니다. 프랑스 RTE éCO2mix도 2024년 366일 수집·연간 SDT E2E를 완료했습니다(17,568구간, 결측 전력 2개·consolidated 2개·수집 및 SDT 품질 경고 유지). 그 밖의 국가는 조사 후보입니다. 후보 등록은 연결 완료나 구현 약속을 뜻하지 않으며 출처·접근성·라이선스·스키마·단위·시간대·독립적 연구가치를 다시 심사합니다.
+> **현재 검증 범위:** Fledge Sinusoid와 Solar Data Tools 기반 호주 DKASC, 영국 PV_Live, EU JRC PVGIS, 프랑스 Enedis의 계약·E2E 검증을 완료했습니다. Météo-France는 별도의 관측 기상 맥락으로 검증했으며 SDT 전력 입력으로 사용하지 않습니다. 프랑스 RTE éCO2mix도 2024년 366일 수집·연간 SDT E2E를 완료했습니다(17,568구간, 결측 전력 2개·consolidated 2개·수집 및 SDT 품질 경고 유지). 위 표는 공개판의 검증 범위를 설명하며, 아래 후보는 이 공개 데이터 연계 계획의 후보입니다. 후보 등록은 연결 완료나 구현 약속을 뜻하지 않으며 출처·접근성·라이선스·스키마·단위·시간대·독립적 연구가치를 다시 심사합니다.
 
 <details>
 <summary><strong>현재 범위 밖의 국가별 후속 후보 보기</strong></summary>
@@ -338,6 +341,8 @@
 - EU JRC PVGIS Brussels 2020 기준값 8,784개 시간 구간을 공식 API에서 수집하고 Frictionless→SDT E2E 검증 완료([보고서](results/pvgis-brussels-2020/report.json) · [수집 감사](results/pvgis-brussels-2020/fetch_audit.json))
 - 프랑스 Enedis 2024 국가 태양광 추정값 17,568개 30분 구간을 수집하고 Frictionless→SDT E2E 검증 완료([보고서](results/enedis-france-national-solar-2024/report.json) · [수집 감사](results/enedis-france-national-solar-2024/fetch_audit.json))
 - 프랑스 RTE éCO2mix의 통합·확정 수정상태, MW 단위, CET/CEST→UTC 변환과 30분 연속성을 검사하는 fail-closed 사전계약 및 오프라인 테스트 구현; 실 API 연간 E2E 완료(17,568구간), 결측 2개·consolidated 2개와 수집/SDT 품질 경고 유지
+
+- [QMS 입력 구조 읽기 전용 진단](docs/QMS_SOURCE_LAYOUT.md): 선언 채널·누락·초과 필드를 구분하는 별도 오프라인 도구 및 합성 검증. 실제 웨이퍼 계측값·예측·운영 입력 승인과 별개.
 
 ### 아직 구현하거나 검증하지 않음
 
