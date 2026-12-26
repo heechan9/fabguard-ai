@@ -1,8 +1,8 @@
-# 로봇 50 ms 창 SPC 실행 전 계약 (2026-10-23, 미실행 · 개정 v3 2026-10-24)
+# 로봇 50 ms 창 SPC 실행 전 계약 (2026-10-23 작성 당시 미실행 · 개정 v3 2026-10-24)
 
 > **v2 개정:** 독립 감사 필수 수정 2건 반영 — (1) 큰 유한 값의 제곱 overflow를 범위 제한으로 창 보류, (2) 시간 span에 비례하던 창 할당을 표본·gap 수에 비례하는 희소 표현으로 교체. 바이트 해시와 디코딩 결속(`run_protocol_from_bytes`)을 추가했다. 이 계약은 FabGuard 플랫폼의 기존 기능(반도체·제조 데이터 전처리, 공정 품질, 모델 평가, 장비 데이터 점검)을 대체하지 않는 별도 추가 기능이다.
 
-**상태:** 실행 전 계약과 합성 테스트만 있다. 실데이터로 실행하지 않았고, 아래 값 중 `미정`은 소유자가 데이터 확인 전에 고정해야 한다. 완료된 실행의 최고 상태는 `exploratory_alarm_activity_only`이며 성능·안정성·원인·운영 적합성 결과가 아니다. 구현: `src/fabguard/robot_window_spc.py`, 테스트: `tests/test_robot_window_spc.py`.
+**작성 당시 상태:** 2026-10-23에는 실행 전 계약과 합성 테스트만 있었고 실데이터 실행 전이었다. 아래 `미정` 표는 당시 사전 고정 항목의 기록이다. 이후 2026-10-24에 정상 개발자료로 별도 탐색 실행한 [실행 보고서](review/pr173-validation-20261024/REPORT.md)와 [저장 집계](review/pr173-validation-20261024/robot_spc_results/summary.json)가 있다. evaluation 7파일·2기록 그룹의 1,043창에서 원시 경보는 Shewhart/EWMA/CUSUM 순서로 9/0/3건, 경보 묶음은 6/0/2건이었다. 이는 경보 활동이며 이상 탐지 성능이 아니다. 오탐률·재현율·놓침률·검출 지연은 null이고 전체 아카이브 해시 검증도 미완료다. 완료된 실행의 최고 상태는 `exploratory_alarm_activity_only`이며 성능·안정성·원인·운영 적합성 결과가 아니다. 구현: `src/fabguard/robot_window_spc.py`, 테스트: `tests/test_robot_window_spc.py`.
 
 ## 1. 자료와 분할 (조건 1, 9)
 
