@@ -65,8 +65,10 @@ in the same LOT), and these separate timestamps:
 - `lot_completed_at`
 - `lot_completion_available_at`
 
-Use ISO 8601 date/time with seconds and explicit offset (e.g. Z); the
-unknown offset -00:00 is rejected. Fractions of one to six decimal digits and
+Use the supported ISO 8601 date/time subset with seconds, clock hours 00–23,
+and an explicit offset (e.g. Z). Use the next calendar day's `00:00:00`
+for midnight; `24:00:00` and the unknown offset `-00:00` are rejected
+consistently across Python versions. Fractions of one to six decimal digits and
 terminal Z are normalized without changing the represented instant.
 Unknown timestamps remain withheld; future times and impossible ordering are
 flagged, including LOT closure before the wafer's completion and LOT closure
@@ -93,8 +95,12 @@ mode; Python 3.10.22 also passed all 28 in both modes. Separate temporary
 mutations removing the interval mismatch, exact
 image match, and future-time checks each failed the relevant regressions in
 both modes. Python 3.10-only mutations removing UTC suffix or fractional
-normalization also failed the relevant tests in both modes. They provide
-contract regression evidence only, not measured
+normalization also failed the relevant tests in both modes. The clock-hour
+follow-up adds two tests (30 total), including 75 invalid-field/offset cases
+and explicit next-day midnight. Python 3.10.22, 3.12.16 and 3.14.11 each
+passed all 30 in both modes; reverting the clock-hour guard fails the new
+regression on all three. These checks provide contract regression evidence
+only, not measured
 performance. The V1 evaluation, ranking, canonical artifacts and web
 deployment scope are unchanged.
 

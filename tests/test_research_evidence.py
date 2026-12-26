@@ -204,6 +204,38 @@ class SnapshotTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 audit_completed_lot_snapshot([event()], value)
 
+    def test_invalid_clock_hour_rejected_in_all_timestamp_fields(self):
+        fields = ("wafer_completed_at", "features_available_at", "lot_completed_at",
+                  "lot_completion_available_at")
+        for hour in ("24", "25", "99"):
+            for suffix in ("Z", "+00:00", "+09:00", "-05:30", ".000000Z"):
+                value = f"2026-01-01T{hour}:00:00{suffix}"
+                with self.subTest(field="decision_at", value=value):
+                    with self.assertRaisesRegex(ValueError, "timezone-qualified ISO string"):
+                        audit_completed_lot_snapshot([event()], value)
+                for field in fields:
+                    with self.subTest(field=field, value=value):
+                        with self.assertRaisesRegex(ValueError, "timezone-qualified ISO string"):
+                            audit_completed_lot_snapshot([event(**{field: value})], DECISION)
+
+    def test_explicit_next_day_midnight_and_local_offset(self):
+        row = event(wafer_completed_at="2026-01-01T23:59:59.999999Z",
+                    features_available_at="2026-01-02T00:00:00Z",
+                    lot_completed_at="2026-01-02T09:00:00+09:00",
+                    lot_completion_available_at="2026-01-02T00:00:00+00:00")
+        result = audit_completed_lot_snapshot([row], "2026-01-02T00:00:00Z")
+        self.assertEqual(result["declaration_checks_passed"], 1)
+        self.assertEqual(result["withheld"], 0)
+        self.assertEqual(result["status"], "HOLD")
+        self.assertFalse(result["model_input_approved"])
+        previous = audit_completed_lot_snapshot([row], "2026-01-01T23:59:59.999999Z")
+        self.assertEqual(previous["withheld"], 1)
+        self.assertEqual(previous["reason_counts"], {
+            "future_features_available_at": 1,
+            "future_lot_completed_at": 1,
+            "future_lot_completion_available_at": 1,
+        })
+
     def test_duplicate_wafer_rejected(self):
         with self.assertRaises(ValueError):
             audit_completed_lot_snapshot([event(),event()], DECISION)
