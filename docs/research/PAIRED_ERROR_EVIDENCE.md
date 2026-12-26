@@ -33,7 +33,8 @@ None of these fictional figures are an empirical performance claim.
 
 ## Contract and limits
 
-- Supply 1..1,000 unique planned case/group IDs, and up to 1,000 received rows.
+- Supply 1..1,000 planned rows with unique `case_id` values; `group_id` values
+  may repeat. Up to 1,000 received rows are accepted.
   Each row must match its planned ID and group; duplicates, undeclared IDs,
   extra fields, malformed values and mismatched groups raise ValueError.
 - One declared unit must apply to the reference and both methods; integer
