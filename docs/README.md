@@ -106,6 +106,7 @@
 
 ## 감사·연구 참고
 
+- [SEM·AOI·완료 LOT 합성 증거 진단 (한/영)](research/SYNTHETIC_EVIDENCE_DIAGNOSTICS.md) — 교정 선언, 분할 간 이미지 계보 후보, 결정 시점의 가용성 확인. 운영 승인이나 실측 검증 아님.
 - [2026-12-24~25 연구 검증 업데이트 (한/영)](research/DECEMBER_2026_RESEARCH_UPDATE.md) — 공개 데이터·가상 실험·별도 오프라인 연구의 범위와 미검증 항목.
 - [점검 결과를 언제 믿고 쓸 수 있을까?](research/INSPECTION_AND_RECOVERY_EXAMPLES.md) — 합성 점검·측정 예제와 JSON 보고서 복구 시험
 - [Fledge 병합 후 감사](audits/FLEDGE_POST_MERGE_JULES_AUDIT.md)

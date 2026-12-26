@@ -24,6 +24,8 @@
 
 **2026-12-26 공개판 확인** · [기준 커밋 `1471431`](https://github.com/heechan9/fabguard-ai/commit/1471431adc05b461abe775f1fdb847886cbc2c9a): [#302](https://github.com/heechan9/fabguard-ai/pull/302)로 네덜란드 TU/e QMS 공개 자료의 선언 열 구조를 검토하는 [읽기 전용 입력 진단](docs/QMS_SOURCE_LAYOUT.md)을 병합했습니다. 누락·비수치·상대시간 역전·미선언 필드를 구분하고, 불명확한 채널을 추정하거나 입력을 승인하지 않습니다. 공개 저장소의 합성 테스트와 CI·CodeQL·wheel 검사를 확인했으며, 해당 기준 커밋의 [Vercel 성공 상태](https://vercel.com/heechan9/fabguard-ai/98PLBrNVCyZ5sNwoLw1v43mJr4eV)도 확인했습니다. QMS 진단은 오프라인 Python 기능으로 웹 UI에 연결되었다는 뜻이 아닙니다. 실제 계측 보정·웨이퍼 식별·양산 성능·SECOM 모델 승격의 근거는 아닙니다.
 
+**추가 오프라인 합성 검증 도구:** [SEM 교정·AOI 계보·완료 LOT 시점 확인](docs/research/SYNTHETIC_EVIDENCE_DIAGNOSTICS.md). 선언 간 불일치, 분할 간 중복 후보, 결정 이후 가용 기록을 점검하며 실제 데이터나 모델 승인 없이 항상 HOLD를 유지합니다.
+
 **원리 체험:** [장비 CSV 점검](https://fabguard-ai.vercel.app/equipment/) · [TFT 합성 곡선](https://fabguard-ai.vercel.app/tft/index.html) · [AFM 합성 표면](https://fabguard-ai.vercel.app/afm/index.html)
 
 **3D·별도 확장:** [SMT 실장기](https://fabguard-ai.vercel.app/smt/) · [OHT 이송](https://fabguard-ai.vercel.app/oht/) · [UR3 공개 센서 기록](https://fabguard-ai.vercel.app/robot/ur3/index.html)
