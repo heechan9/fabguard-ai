@@ -386,7 +386,15 @@ async function checkLabControls(page,route){
  if(route==='nand'){
   for(const [mode,coverage,min] of [['nominal','5 / 5','88'],['narrow','5 / 5','60'],['missing','4 / 5','—'],['duplicate','4 / 5','—'],['invalid','4 / 5','—']]){
    await select(mode);await equal('coverage',coverage);await equal('min',min);assert.equal(await page.locator('#rows tr').count(),5);
-   if(mode==='duplicate'){const cells=page.locator('#rows tr').nth(1).locator('td');assert.match(await cells.nth(1).innerText(),/Ambiguous/);assert.match(await cells.nth(2).innerText(),/Ambiguous/);assert.equal(await page.locator('#profile rect').count(),8);}
+   if(mode==='duplicate'){
+    const cells=page.locator('#rows tr').nth(1).locator('td');
+    const label='중복 / Ambiguous';
+    for(const index of [1,2])assert.equal((await cells.nth(index).innerText()).trim(),label);
+    const values=await page.locator('#profile text[y="120"]').allTextContents();
+    assert.deepEqual(values.map(value=>value.trim()),[label,label]);
+    assert.equal(await page.locator('#profile rect[y="90"]').count(),0);
+    assert.equal(await page.locator('#profile rect').count(),8);
+   }
    if(min==='—'){for(const id of ['ratio','x','y'])await equal(id,'—');assert.match(await read('status'),/보류/);}
   }
   await select('nominal');await equal('min','88');await equal('x','32');return 6;
