@@ -10,7 +10,8 @@ import re
 
 HEXSHA = re.compile(r"[0-9a-f]{64}")
 HEXDHASH = re.compile(r"[0-9a-f]{16}")
-TIMESTAMP = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])")
+# Keep clock hours portable: Python 3.14 also parses ISO end-of-day 24:00.
+TIMESTAMP = re.compile(r"\d{4}-\d{2}-\d{2}T(?:[01][0-9]|2[0-3]):\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])")
 SPLITS = ("train", "test", "validation")
 THRESHOLDS = (0, 2, 4, 8, 16)
 MAX_ROWS = 1000
