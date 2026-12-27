@@ -17,7 +17,19 @@ At each batch start, train only on earlier timestamps plus assumed label lag str
 | 30 | 0% | 1 | 1 | 1 | 1 |
 | 30 | 5% | 2 | 1 | 1 | 0 |
 
-Every row reuses the same 13 failures in 400 cases, 40 checks. Uniform selection expects 1.3 hits. The six rows are dependent stress scenarios. Per-window average precision and paired changes are in [windows.csv](windows.csv). Small counts, overlapping histories, previous model selection on development data and one mask realization limit inference. No basis to change RF or claim validated RF superiority. No equipment or LOT identity is inferred from anonymous SECOM features.
+Every row reuses the same 13 failures in 400 cases, 40 checks. Uniform selection expects 1.3 hits. The six rows are dependent stress scenarios. Per-window average precision and paired changes are in [windows.csv](windows.csv). Small counts, overlapping histories, previous model selection on development data and a single primary mask realization limit inference. No basis to change RF or claim validated RF superiority. No equipment or LOT identity is inferred from anonymous SECOM features.
+
+### Follow-up check across masks
+
+After the first six comparisons, vary only the locations of the 5% extra missing cells using the original seed formula plus 1,000 times the run number from 0 to 19. Run 0 repeats the original mask. [All 60 paired rows](mask_runs.csv) reuse the same 400 cases, so this measures sensitivity to missingness on these batches only.
+
+| Label delay | Blend wins | Ties | Blend losses |
+|---:|---:|---:|---:|
+| 0 days | 5 | 3 | 12 |
+| 7 days | 0 | 1 | 19 |
+| 30 days | 4 | 9 | 7 |
+
+The blend can win with some masks. Seven-day delay is the clearest weakness here. Do not read these counts as win rates on future LOTs.
 
 ## Does spreading post-test review across LOTs help?
 
@@ -35,7 +47,9 @@ Rank by failed die fraction (2 among 1 or 2) descending, breaking ties by LOT st
 
 721 of 2,169 LOTs gain hits, 156 lose hits and one LOT loses 18. Coverage is partly mechanical. Changing the mix of defect types may harm priorities. See [lot_results.json](lot_results.json) for all classes.
 
-**Sensitivity added after the first comparison.** Rank before filtering for label availability. Among 132,887 non-repeated maps, each method selects 13,288. Known hits are 1,260 and 1,288, with 10,917 and 10,367 unknown outcomes. Cancel shared maps, subtract unknown pooled-only selections from the known difference for the lower bound and add unknown spread-only selections for the upper bound. The possible difference spans −7,873 to +7,379 hits. Keeping repeats too gives −10,471 to +9,913. These are identification bounds, not confidence intervals. The direction remains unresolved.
+**Sensitivity added after the first comparison.** Rank before filtering for label availability. Among 132,887 non-repeated maps, each method selects 13,288. Known hits are 1,260 and 1,288, with 10,917 and 10,367 unknown outcomes. Of 29,662 repeated maps excluded from this evaluation, 27,390 were unlabeled. The two selections share 3,016 unknowns. Cancel shared maps, subtract unknown pooled-only selections from the known difference for the lower bound and add unknown spread-only selections for the upper bound. The possible difference spans −7,873 to +7,379 hits. Keeping repeats too gives −10,471 to +9,913. These are identification bounds, not confidence intervals. The direction remains unresolved.
+
+A focused falsification test would blind the reviewers to selection method and adjudicate the 7,901 pooled-only and 7,351 spread-only unknown maps, or probability-sample each group and weight back to its population. For this fixed cohort the hit advantage disappears if the pooled-only unknowns contain at least 28 more positives. This test cannot validate prospective use.
 
 Keep current behavior. Before reconsidering, freeze one policy and resource budget, define tool and class loss limits with process owners, then evaluate new dated LOTs with equipment IDs, true measurement and label release times, and independent reference labels including unselected wafers. Pair comparisons by LOT and time block. Stop for leakage or a breached loss limit. Neither source supplies that full evidence.
 
@@ -49,6 +63,8 @@ d=research/inspection_audit_20261227
 python "$d/test_research.py"
 python "$d/replay.py" /path/to/secom > /tmp/windows.csv
 diff -u "$d/windows.csv" /tmp/windows.csv
+python "$d/replay.py" /path/to/secom --stress > /tmp/mask_runs.csv
+diff -u "$d/mask_runs.csv" /tmp/mask_runs.csv
 python "$d/maps.py" /path/to/LSWMD.pkl > /tmp/lot_results.json
 diff -u "$d/lot_results.json" /tmp/lot_results.json
 ```

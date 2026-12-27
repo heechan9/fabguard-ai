@@ -7,6 +7,8 @@ from fabguard.data import sha256_file
 
 EXPECTED = "1d04fccb3dd3176b276878b926b20fead7e077c5751e4d353ea9741a5e7b5c65"
 N = 811457
+LOT_COUNT, LABELED, NEGATIVES = 46293, 172950, 147431
+MAP_OFFSET = 12983935
 
 
 def extract(path):
@@ -16,7 +18,7 @@ def extract(path):
     rates, keys, lots, tags, patterns = [], [], [], [], []
     previous = None
     with path.open("rb") as stream:
-        stream.seek(12983935)
+        stream.seek(MAP_OFFSET)
         for op, arg, offset in pickletools.genops(stream):
             if op.name in ("BINSTRING", "SHORT_BINSTRING"):
                 if previous in ("NEWTRUE", "NEWFALSE"):
@@ -65,7 +67,10 @@ def unrestricted(frame):
     only_a = a.loc[a.index.difference(b.index)]
     only_b = b.loc[b.index.difference(a.index)]
     delta = known_hits(b) - known_hits(a)
-    return dict(budget=k, rows=len(frame), overlap=len(a.index.intersection(b.index)),
+    return dict(rate_only_unknown=int(only_a.pattern.eq("").sum()),
+                spread_only_unknown=int(only_b.pattern.eq("").sum()),
+                both_unknown=int(a.loc[a.index.intersection(b.index)].pattern.eq("").sum()),
+                budget=k, rows=len(frame), overlap=len(a.index.intersection(b.index)),
                 rate_known=known_hits(a), spread_known=known_hits(b),
                 rate_unknown=int(a.pattern.eq("").sum()), spread_unknown=int(b.pattern.eq("").sum()),
                 lower=delta-int(only_a.pattern.eq("").sum()),
@@ -73,14 +78,14 @@ def unrestricted(frame):
 
 
 def audit(frame):
-    if (len(frame) != N or frame.lot.nunique() != 46293
+    if (len(frame) != N or frame.lot.nunique() != LOT_COUNT
             or frame.duplicated(["lot", "wafer"]).any()
             or not frame.lot.str.fullmatch("lot[0-9]+").all()
             or not frame.wafer.isin(range(1, 26)).all()
             or not frame.rate.between(0, 1).all()
             or not (frame.tag.eq("") == frame.pattern.eq("")).all()
-            or (frame.pattern != "").sum() != 172950
-            or (frame.pattern == "none").sum() != 147431):
+            or (frame.pattern != "").sum() != LABELED
+            or (frame.pattern == "none").sum() != NEGATIVES):
         raise ValueError("Unexpected release counts or identities")
     hold = frame.lot.map({lot: held_out(lot) for lot in frame.lot.unique()})
     known = frame.pattern != ""
@@ -101,7 +106,8 @@ def audit(frame):
     counts = [rows[rows.pattern != "none"].groupby("lot").size() for rows in (a, b)]
     change = counts[1].sub(counts[0], fill_value=0)
     stats.update(lots_losing=int((change < 0).sum()), lots_gaining=int((change > 0).sum()),
-                 worst=int(change.min()), best=int(change.max()))
+                 worst=int(min(0, change.min())) if len(change) else 0,
+                 best=int(max(0, change.max())) if len(change) else 0)
     stats["all_labels_sensitivity"] = unrestricted(frame[hold & ~duplicate])
     stats["all_maps_sensitivity"] = unrestricted(frame[hold])
     return stats

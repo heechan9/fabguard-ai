@@ -27,7 +27,7 @@ def summarize(batch, rf, linear, budget):
                 blend_ap=round(average_precision_score(truth, blend), 6))
 
 
-def replay(directory):
+def replay(directory, stress=False):
     config = ExperimentConfig()
     models = {c.name: c for c in candidates(config)}
     dev, _ = time_holdout(load_secom(directory))
@@ -39,7 +39,9 @@ def replay(directory):
         if dev.timestamp.iloc[i-1] >= batch.timestamp.min():
             raise ValueError("Timestamp split")
         test = x.iloc[i:i+100]
-        mask = np.random.default_rng(config.random_seed+i).random(test.shape) < 0.05
+        runs = range(20) if stress else range(1)
+        masked = [test.mask(np.random.default_rng(config.random_seed+i+1000*j)
+                            .random(test.shape) < 0.05) for j in runs]
         for days in (0, 7, 30):
             use = available(dev, batch.timestamp.min(), days)
             rf = build_pipeline(models["random_forest_depth_none_leaf_8"], config)
@@ -47,14 +49,22 @@ def replay(directory):
             linear = build_pipeline(models["l1_logistic_c_0.1"], config)
             for estimator in (rf, linear):
                 estimator.fit(x[use], dev.label[use])
-            for pct, inputs in [(0, test), (5, test.mask(mask))]:
+            cases = enumerate(masked) if stress else [(None, test), (0, masked[0])]
+            for seed, inputs in cases:
                 scores = [m.predict_proba(inputs)[:, 1] for m in (rf, linear)]
-                yield dict(start=i, lag_days=days, mask_pct=pct, train=int(use.sum()),
+                key = {"mask_run": seed} if stress else {}
+                yield dict(**key, start=i, lag_days=days, mask_pct=0 if seed is None else 5,
+                           train=int(use.sum()),
                            **summarize(batch, *scores, budget=10))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("source", type=Path)
-    rows = pd.DataFrame(replay(parser.parse_args().source))
+    parser.add_argument("--stress", action="store_true")
+    args = parser.parse_args()
+    rows = pd.DataFrame(replay(args.source, args.stress))
+    if args.stress:
+        rows = rows.groupby(["lag_days", "mask_run"], as_index=False)[
+            ["budget", "fail", "rf", "blend", "lost", "gained"]].sum()
     print(rows.to_csv(index=False), end="")

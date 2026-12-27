@@ -1,23 +1,29 @@
 {
   "all_labels_sensitivity": {
+    "both_unknown": 3016,
     "budget": 13288,
     "lower": -7873,
     "overlap": 3895,
     "rate_known": 1260,
+    "rate_only_unknown": 7901,
     "rate_unknown": 10917,
     "rows": 132887,
     "spread_known": 1288,
+    "spread_only_unknown": 7351,
     "spread_unknown": 10367,
     "upper": 7379
   },
   "all_maps_sensitivity": {
+    "both_unknown": 3242,
     "budget": 16254,
     "lower": -10471,
     "overlap": 4173,
     "rate_known": 1375,
+    "rate_only_unknown": 10490,
     "rate_unknown": 13732,
     "rows": 162549,
     "spread_known": 1394,
+    "spread_only_unknown": 9894,
     "spread_unknown": 13136,
     "upper": 9913
   },
