@@ -3,7 +3,7 @@ import hashlib
 import pickletools
 import numpy as np
 import pandas as pd
-from fabguard.data import sha256_file
+from tempfile import TemporaryFile
 
 EXPECTED = "1d04fccb3dd3176b276878b926b20fead7e077c5751e4d353ea9741a5e7b5c65"
 N = 811457
@@ -12,21 +12,28 @@ MAP_OFFSET = 12983935
 
 
 def extract(path):
-    if sha256_file(path) != EXPECTED:
-        raise ValueError("Unknown layout or digest")
-    sizes, indices = np.memmap(path, dtype="<f8", mode="r", offset=589, shape=(2, N))
     rates, keys, lots, tags, patterns = [], [], [], [], []
     previous = None
-    with path.open("rb") as stream:
+    # Verify and parse the same bytes even if the source path changes mid-run.
+    with TemporaryFile() as stream:
+        digest = hashlib.sha256()
+        with path.open("rb") as source:
+            for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                digest.update(chunk)
+                stream.write(chunk)
+        if digest.hexdigest() != EXPECTED:
+            raise ValueError("Unknown layout or digest")
+        stream.seek(589)
+        sizes, indices = np.frombuffer(stream.read(16 * N), dtype="<f8").reshape(2, N)
         stream.seek(MAP_OFFSET)
         for op, arg, offset in pickletools.genops(stream):
             if op.name in ("BINSTRING", "SHORT_BINSTRING"):
                 if previous in ("NEWTRUE", "NEWFALSE"):
                     data = arg.encode("latin1")
                     if len(rates) < N:
-                        failed = data.count(2)
-                        total = failed + data.count(1)
-                        if not total or total + data.count(0) != len(data):
+                        failed = data.count(b"\x02")
+                        total = failed + data.count(b"\x01")
+                        if not total or total + data.count(b"\x00") != len(data):
                             raise ValueError((offset, len(rates), total))
                         rates.append(failed / total)
                         keys.append(hashlib.sha256(data).digest())

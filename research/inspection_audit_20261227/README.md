@@ -53,6 +53,12 @@ A focused falsification test would blind the reviewers to selection method and a
 
 Keep current behavior. Before reconsidering, freeze one policy and resource budget, define tool and class loss limits with process owners, then evaluate new dated LOTs with equipment IDs, true measurement and label release times, and independent reference labels including unselected wafers. Pair comparisons by LOT and time block. Stop for leakage or a breached loss limit. Neither source supplies that full evidence.
 
+## Verification scope
+
+CI regenerates two independent synthetic fixtures. The SECOM test runs preprocessing, both model families (five RF trees for speed), the replay and mask aggregation. It checks the known ranking, cutoff and budget on a deliberately separable input. The map test runs static extraction through LOT selection and paired bounds on a tiny byte stream. The saved table checks are separate regression checks. Full public datasets stay outside CI. Compare regenerated full results using the commands below.
+
+The replay copies the three files into a private temporary directory before the standard loader validates and reads them. The map reader streams the input once to a private temporary file, checks its digest and uses those same bytes for both the numeric columns and the opcode scan. Allow at least 2.1 GB of free temporary disk space for that step.
+
 ## Reproduce locally
 
 Use [UCI SECOM](https://archive.ics.uci.edu/dataset/179/secom) with its three official files and [WM-811K mirror](https://www.kaggle.com/datasets/qingyi/wm811k-wafer-map) with LSWMD.pkl. Obtain the inputs separately subject to source terms. No redistribution or rights conclusion. SECOM uses the repository hash checks. The WM reader pins SHA-256 to `1d04fccb3dd3176b276878b926b20fead7e077c5751e4d353ea9741a5e7b5c65` and scans that layout statically with pickletools, without unpickling. Allow several GB of memory. Run from repository root with existing dependencies. Tested with Python 3.12.16, numpy 2.3.5, pandas 2.2.3 and scikit-learn 1.8.0.

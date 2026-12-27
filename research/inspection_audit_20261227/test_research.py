@@ -3,6 +3,8 @@ import json
 import tempfile
 from unittest.mock import patch
 import maps
+import replay
+from fabguard.config import OFFICIAL_HASHES
 import unittest
 from pathlib import Path
 import numpy as np
@@ -56,11 +58,26 @@ class ResearchChecks(unittest.TestCase):
                 maps.extract(path)
             with patch.multiple(maps, EXPECTED=hashlib.sha256(raw).hexdigest(),
                                 N=n, LOT_COUNT=2, LABELED=n, NEGATIVES=10, MAP_OFFSET=offset):
-                frame = maps.extract(path)
+                # Reopening the source after verification would mix snapshots.
+                original_open = Path.open
+                opens = []
+
+                def open_once(file, *args, **kwargs):
+                    if file == path:
+                        opens.append(file)
+                        self.assertEqual(len(opens), 1)
+                    return original_open(file, *args, **kwargs)
+
+                with patch.object(Path, "open", open_once):
+                    frame = maps.extract(path)
+                self.assertEqual(opens, [path])
                 self.assertEqual(frame.rate.iloc[10], 0.5)
                 result = maps.audit(frame)
                 self.assertEqual((result["rate"]["hits"], result["spread"]["hits"]), (0, 1))
                 self.assertEqual(result["all_maps_sensitivity"]["lower"], 1)
+                self.assertEqual(result["all_labels_sensitivity"]["upper"], 1)
+                self.assertEqual(result["spread"]["by_pattern"], {"Loc": 1})
+                self.assertEqual((result["lots_gaining"], result["lots_losing"]), (1, 0))
                 frame.loc[1, "wafer"] = 1
                 with self.assertRaises(ValueError):
                     maps.audit(frame)
@@ -71,6 +88,56 @@ class ResearchChecks(unittest.TestCase):
         self.assertEqual(rank(df, 2, True).index.tolist(), [0, 2])
         stats = unrestricted(df)
         self.assertEqual((stats["lower"], stats["upper"]), (0, 1))
+
+    def test_generated_replay(self):
+        # Deliberately separable synthetic rows exercise the full loader and both fits.
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp)
+            dates = pd.date_range("2020-01-01", periods=1567, freq="D")
+            positive = (np.arange(len(dates)) % 15 == 14)
+            measurements = "".join(str(int(y)) + " 0"*589 + "\n" for y in positive)
+            labels = "".join(f'{1 if y else -1} "{stamp:%d/%m/%Y %H:%M:%S}"\n'
+                             for y, stamp in zip(positive, dates))
+            payloads = {"secom.names": "synthetic", "secom.data": measurements,
+                        "secom_labels.data": labels}
+            for name, content in payloads.items():
+                (source / name).write_bytes(content.encode())
+            hashes = {k: hashlib.sha256(v.encode()).hexdigest() for k, v in payloads.items()}
+            # Keep CI small. Public runs always use the unmodified V1 configuration.
+            tiny = replay.ExperimentConfig(rf_estimators=5)
+            with patch.dict(OFFICIAL_HASHES, hashes), patch.object(
+                    replay, "ExperimentConfig", return_value=tiny):
+                with patch.object(replay, "load_secom", wraps=replay.load_secom) as loader:
+                    rows = replay.table(source, False)
+                    self.assertNotEqual(loader.call_args.args[0], source)
+                stress = replay.table(source, True)
+                (source / "secom.names").write_text("modified")
+                with self.assertRaisesRegex(ValueError, "SHA-256"):
+                    replay.table(source, False)
+
+        self.assertEqual(len(rows), 24)
+        self.assertEqual(len(stress), 60)
+        self.assertTrue((rows.train == rows.start - rows.lag_days).all())
+        self.assertEqual(set(stress.lag_days), {0, 7, 30})
+        self.assertEqual(set(stress.mask_run), set(range(20)))
+        self.assertTrue((stress[["lost", "gained"]] == 0).all().all())
+        for row in rows.itertuples():
+            truth = positive[row.start:row.start+100]
+            self.assertEqual((row.fail, row.budget), (truth.sum(), 10))
+            if row.mask_pct == 0:
+                self.assertEqual((row.rf, row.blend), (truth.sum(), truth.sum()))
+        for row in stress.itertuples():
+            # One informative column. A masked positive is imputed as zero.
+            expected = 0
+            for start in [775, 875, 975, 1075]:
+                rng = np.random.default_rng(20260822 + start + 1000 * row.mask_run)
+                kept = rng.random((100, 590))[:, 0] >= 0.05
+                truth = positive[start:start+100]
+                visible = truth & kept
+                chosen = np.flatnonzero(visible).tolist()
+                chosen.extend(np.flatnonzero(~visible)[:10-len(chosen)])
+                expected += truth[chosen].sum()
+            self.assertEqual((row.budget, row.rf, row.blend), (40, expected, expected))
 
     def test_all_windows_paired(self):
         rows = pd.read_csv(HERE / "windows.csv")

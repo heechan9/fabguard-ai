@@ -17,4 +17,5 @@ class InspectionAuditTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("test_reader_to_audit", result.stderr)
+        self.assertIn("test_generated_replay", result.stderr)
         self.assertNotIn("skipped=", result.stderr)

@@ -1,12 +1,14 @@
 """Development replay only. Run as a script from the repository root."""
 import argparse
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from shutil import copyfile
 
 import numpy as np
 import pandas as pd
 from sklearn.metrics import average_precision_score
 
-from fabguard.config import ExperimentConfig
+from fabguard.config import ExperimentConfig, OFFICIAL_HASHES
 from fabguard.data import load_secom, time_holdout
 from fabguard.modeling import candidates, build_pipeline
 
@@ -30,7 +32,12 @@ def summarize(batch, rf, linear, budget):
 def replay(directory, stress=False):
     config = ExperimentConfig()
     models = {c.name: c for c in candidates(config)}
-    dev, _ = time_holdout(load_secom(directory))
+    # The existing loader validates and parses only these private copies.
+    with TemporaryDirectory() as tmp:
+        snapshot = Path(tmp)
+        for name in OFFICIAL_HASHES:
+            copyfile(directory / name, snapshot / name)
+        dev, _ = time_holdout(load_secom(snapshot))
     if len(dev) != 1175:
         raise ValueError("Unexpected development split")
     x = dev.filter(regex="^feature_")
@@ -58,13 +65,17 @@ def replay(directory, stress=False):
                            **summarize(batch, *scores, budget=10))
 
 
+def table(source, stress):
+    rows = pd.DataFrame(replay(source, stress))
+    if stress:
+        rows = rows.groupby(["lag_days", "mask_run"], as_index=False)[
+            ["budget", "fail", "rf", "blend", "lost", "gained"]].sum()
+    return rows
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("source", type=Path)
     parser.add_argument("--stress", action="store_true")
     args = parser.parse_args()
-    rows = pd.DataFrame(replay(args.source, args.stress))
-    if args.stress:
-        rows = rows.groupby(["lag_days", "mask_run"], as_index=False)[
-            ["budget", "fail", "rf", "blend", "lost", "gained"]].sum()
-    print(rows.to_csv(index=False), end="")
+    print(table(args.source, args.stress).to_csv(index=False), end="")
