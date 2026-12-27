@@ -61,6 +61,7 @@ Use [UCI SECOM](https://archive.ics.uci.edu/dataset/179/secom) with its three of
 export PYTHONPATH=src OPENBLAS_NUM_THREADS=1
 d=research/inspection_audit_20261227
 python "$d/test_research.py"
+python -m unittest discover -s tests -p test_inspection_audit.py -v
 python "$d/replay.py" /path/to/secom > /tmp/windows.csv
 diff -u "$d/windows.csv" /tmp/windows.csv
 python "$d/replay.py" /path/to/secom --stress > /tmp/mask_runs.csv
