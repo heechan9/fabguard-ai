@@ -384,11 +384,39 @@ async function checkLabControls(page,route){
  const select=async v=>page.locator('#scenario').selectOption(v);
  const equal=async (id,value)=>assert.equal((await read(id)).trim(),String(value),route+' '+id);
  if(route==='nand'){
-  for(const [mode,coverage,min] of [['nominal','5 / 5','88'],['narrow','5 / 5','60'],['missing','4 / 5','—'],['duplicate','5 / 5','—'],['invalid','4 / 5','—']]){
-   await select(mode);await equal('coverage',coverage);await equal('min',min);assert.equal(await page.locator('#rows tr').count(),5);
-   if(min==='—'){for(const id of ['ratio','x','y'])await equal(id,'—');assert.match(await read('status'),/보류/);}
+  const label='중복 / Ambiguous';
+  for(const mode of ['nominal','narrow','missing','duplicate','invalid','nominal']){
+   await select(mode);
+   const expected=[['0','120','116'],['500','112','110'],['1000','104','104'],['1500','96','98'],['2000','88','92']];
+   if(mode==='narrow')expected[2][1]='60';
+   if(mode==='duplicate')expected[1]=['500',label,label];
+   if(mode==='missing'||mode==='invalid')expected[2]=['1000','—','—'];
+   const complete=mode==='nominal'||mode==='narrow';
+   await equal('coverage',complete?'5 / 5':'4 / 5');
+   await equal('min',complete?(mode==='narrow'?'60':'88'):'—');
+   await equal('ratio',complete?(mode==='narrow'?'33.333':'22.727'):'—');
+   await equal('x',complete?'32':'—');await equal('y',complete?'24':'—');
+   assert.match(await read('status'),complete?/계산 완료/:/보류/);
+   if(!complete)await equal('status','요약 보류 / Withheld — '+(mode==='missing'?'깊이 누락':'잘못된 값 또는 중복'));
+   const rows=await page.locator('#rows tr').evaluateAll(trs=>trs.map(tr=>Array.from(tr.cells,td=>td.innerText.trim())));
+   assert.deepEqual(rows,expected,'nand '+mode+' table');
+   const texts=await page.locator('#profile text').allTextContents();
+   const labels=['X axis','Y axis',...expected.flatMap(([depth,x,y])=>[depth+' nm',x,y])];
+   assert.deepEqual(texts.map(value=>value.trim()),labels,'nand '+mode+' profile labels');
+   if(mode==='duplicate'){
+    const pair=await page.locator('#profile text[y="120"]').allTextContents();
+    assert.deepEqual(pair.map(value=>value.trim()),[label,label],'nand duplicate profile row');
+   }
+   const bars=await page.locator('#profile rect').evaluateAll(rects=>rects.map(rect=>['x','y','width'].map(key=>rect.getAttribute(key))));
+   const plannedBars=[];
+   for(const [i,[,x,y]] of expected.entries()){
+    if(x===label||x==='—')continue;
+    const top=String(40+i*50);
+    plannedBars.push(['100',top,x],['250',top,y]);
+   }
+   assert.deepEqual(bars,plannedBars,'nand '+mode+' profile bars');
   }
-  await select('nominal');await equal('min','88');await equal('x','32');return 6;
+  return 6;
  }
  if(route==='probe'){
   const valid=new Set(['valid','mixed_units','reverse_valid']);
