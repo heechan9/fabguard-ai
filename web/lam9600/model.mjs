@@ -62,8 +62,15 @@ const experiments={
 function totals(rows){
  const out={n:0,positive:0,k:0,baseline:0,candidate:0};
  for(const r of rows){
-  if(!Object.keys(out).every(k=>Number.isInteger(r[k])&&r[k]>=0)||r.positive>r.n||r.k>r.n||r.baseline>Math.min(r.k,r.positive)||r.candidate>Math.min(r.k,r.positive))throw new RangeError('inconsistent aggregate');
-  for(const k of Object.keys(out))out[k]+=r[k];
+  if(!Object.keys(out).every(k=>Number.isSafeInteger(r?.[k])&&r[k]>=0)||r.positive>r.n||r.k>r.n)throw new RangeError('inconsistent aggregate');
+  // Selecting more items than the negative population forces some hits.
+  const minimum=Math.max(0,r.k-(r.n-r.positive));
+  const maximum=Math.min(r.k,r.positive);
+  if([r.baseline,r.candidate].some(h=>h<minimum||h>maximum))throw new RangeError('inconsistent aggregate');
+  for(const k of Object.keys(out)){
+   out[k]+=r[k];
+   if(!Number.isSafeInteger(out[k]))throw new RangeError('unsafe aggregate sum');
+  }
  }
  return {...out,delta:out.candidate-out.baseline,baselineMissed:out.positive-out.baseline,candidateMissed:out.positive-out.candidate};
 }
@@ -78,7 +85,7 @@ function fixture(mode){
 }
 
 function compare(rows,k){
- if(!Array.isArray(rows)||rows.length!==8||!Number.isInteger(k)||k<1||k>8||new Set(rows.map(r=>r?.id)).size!==8||rows.some(r=>typeof r?.id!=='string'||typeof r.positive!=='boolean'||!Number.isFinite(r.baseline)||!Number.isFinite(r.candidate)))throw new RangeError('invalid synthetic comparison');
+ if(!Array.isArray(rows)||rows.length!==8||!Number.isInteger(k)||k<1||k>8||!Array.from({length:8},(_,i)=>Object.hasOwn(rows,i)).every(Boolean)||new Set(rows.map(r=>r?.id)).size!==8||rows.some(r=>typeof r?.id!=='string'||typeof r.positive!=='boolean'||!Number.isFinite(r.baseline)||!Number.isFinite(r.candidate)))throw new RangeError('invalid synthetic comparison');
  const order=key=>[...rows].sort((a,b)=>b[key]-a[key]||(a.id<b.id?-1:a.id>b.id?1:0)).slice(0,k);
  const baseline=order('baseline'),candidate=order('candidate'),b=new Set(baseline.map(r=>r.id)),c=new Set(candidate.map(r=>r.id));
  const groups={both:0,candidateOnly:0,baselineOnly:0,neither:0};
