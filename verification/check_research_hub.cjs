@@ -397,6 +397,7 @@ async function checkLabControls(page,route){
    await equal('ratio',complete?(mode==='narrow'?'33.333':'22.727'):'—');
    await equal('x',complete?'32':'—');await equal('y',complete?'24':'—');
    assert.match(await read('status'),complete?/계산 완료/:/보류/);
+   if(!complete)await equal('status','요약 보류 / Withheld — '+(mode==='missing'?'깊이 누락':'잘못된 값 또는 중복'));
    const rows=await page.locator('#rows tr').evaluateAll(trs=>trs.map(tr=>Array.from(tr.cells,td=>td.innerText.trim())));
    assert.deepEqual(rows,expected,'nand '+mode+' table');
    const texts=await page.locator('#profile text').allTextContents();
