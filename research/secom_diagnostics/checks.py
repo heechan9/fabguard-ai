@@ -294,16 +294,49 @@ class Synthetic(unittest.TestCase):
         self.assertEqual(a[1:], b[1:])
         self.assertTrue(np.array_equal(a[0], b[0]))
 
+    @staticmethod
+    def report_writers():
+        return (
+            (summary.export, summary.EXPORT_NAMES),
+            (lambda data, out: f.export(data, {}, out), f.EXPORT_NAMES),
+        )
+
+    def test_report_table_contract(self):
+        for writer, names in self.report_writers():
+            with tempfile.TemporaryDirectory() as td:
+                target = Path(td) / "out"
+                table = pd.DataFrame({"a": [1]})
+                partial = dict.fromkeys(names[1:], table)
+                for unexpected in (
+                    None,
+                    "unknown",
+                    "another/name",
+                    str(Path(td) / "other"),
+                ):
+                    payload = partial.copy()
+                    if unexpected is not None:
+                        payload[unexpected] = table
+                    with (
+                        patch.object(table, "to_csv") as write,
+                        self.assertRaisesRegex(
+                            ValueError, "^unexpected export tables$"
+                        ),
+                    ):
+                        writer(payload, target)
+                    write.assert_not_called()
+                    self.assertEqual(list(Path(td).iterdir()), [])
+
     def test_staged_reports_and_retry(self):
         self.check_staged_reports_and_retry()
 
     def check_staged_reports_and_retry(self):
         good = pd.DataFrame({"a": [1]})
         bad = pd.DataFrame({"a": [2]})
-        for writer in (summary.export, lambda data, out: f.export(data, {}, out)):
+        for writer, names in self.report_writers():
             with self.subTest(writer=writer), tempfile.TemporaryDirectory() as td:
                 out = Path(td) / "output"
-                tables = {"first": good, "second": bad}
+                tables = dict.fromkeys(names, good)
+                tables[names[1]] = bad
                 with (
                     patch.object(bad, "to_csv", side_effect=OSError("disk full")),
                     self.assertRaisesRegex(OSError, "disk full"),
@@ -324,7 +357,7 @@ class Synthetic(unittest.TestCase):
                     )
                 with self.assertRaisesRegex(ValueError, "^use new folder$"):
                     writer(tables, out)
-                self.assertTrue((out / "first.csv").is_file())
+                self.assertTrue((out / f"{names[0]}.csv").is_file())
 
     def test_preserve_concurrent_report(self):
         self.check_preserve_concurrent_report()

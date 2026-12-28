@@ -116,11 +116,18 @@ def summarize(folder):
     }
 
 
+EXPORT_NAMES = ("by_lag", "by_seed", "by_phase", "by_phase_seed", "controls", "screen")
+
+
 def export(tables, out):
     with study.stage_report(out) as stage:
-        for name, table in tables.items():
-            table.to_csv(
-                stage / (name + ".csv"),
+        study.need(set(tables) == set(EXPORT_NAMES), "unexpected export tables")
+        # Only fixed names from this module participate in path construction.
+        for name in EXPORT_NAMES:
+            path = stage / (name + ".csv")
+            study.need(path.resolve().parent == stage.resolve(), "invalid report path")
+            tables[name].to_csv(
+                path,
                 mode="x",
                 index=False,
                 float_format="%.8f",

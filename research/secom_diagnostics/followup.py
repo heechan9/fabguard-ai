@@ -317,11 +317,18 @@ def main(path, primary, out):
     print(repeated)
 
 
+EXPORT_NAMES = ("diagnostics", "comparisons", "matched", "within", "persistent")
+
+
 def export(tables, groups, out):
     with s.stage_report(out) as stage:
-        for name, table in tables.items():
-            table.to_csv(
-                stage / (name + ".csv"),
+        s.need(set(tables) == set(EXPORT_NAMES), "unexpected export tables")
+        # Only fixed names from this module participate in path construction.
+        for name in EXPORT_NAMES:
+            path = stage / (name + ".csv")
+            s.need(path.resolve().parent == stage.resolve(), "invalid report path")
+            tables[name].to_csv(
+                path,
                 mode="x",
                 index=False,
                 float_format="%.9f",
