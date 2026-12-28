@@ -1,6 +1,7 @@
 """Use checks.py synthetic, or checks.py replay SECOM_ZIP OUTPUT_ROOT."""
 
 import argparse
+import errno
 import io
 import shutil
 import tempfile
@@ -18,7 +19,63 @@ import pandas as pd
 import summary
 
 
+def publication_limit(folder):
+    """Probe a new target on this filesystem before testing a contested one."""
+    parent = Path(folder)
+    with tempfile.TemporaryDirectory(dir=parent) as td:
+        stage = Path(td) / "source"
+        target = Path(td) / "target"
+        stage.mkdir()
+        try:
+            s.publish_new(stage, target)
+        except NotImplementedError as exc:
+            if str(exc) != "Atomic exclusive directory rename unavailable":
+                raise
+            problem = exc
+        except OSError as exc:
+            if exc.errno not in {errno.ENOSYS, errno.EOPNOTSUPP, errno.EINVAL}:
+                raise
+            problem = exc
+        else:
+            if not target.is_dir() or stage.exists():
+                raise AssertionError("invalid probe rename")
+            return None
+        if not stage.is_dir() or target.exists():
+            raise AssertionError("unsupported rename changed state")
+        return problem
+
+
 class Synthetic(unittest.TestCase):
+    def publication_error(self, limitation):
+        if limitation is None:
+            return self.assertRaisesRegex(ValueError, "^use new folder$")
+        return self.assertRaises(type(limitation))
+
+    def check_limitation(self, expected, actual):
+        if isinstance(expected, OSError):
+            self.assertEqual(actual.errno, expected.errno)
+        elif expected is not None:
+            self.assertEqual(str(expected), str(actual))
+
+    def test_unsupported_publication(self):
+        for failure in (
+            NotImplementedError("Atomic exclusive directory rename unavailable"),
+            OSError(errno.EOPNOTSUPP, "no exclusive rename"),
+        ):
+            with (
+                self.subTest(failure=failure),
+                patch.object(s, "publish_new", side_effect=failure),
+            ):
+                self.check_preserve_concurrent_report()
+                self.check_protect_empty_destination_at_publication()
+                self.check_staged_reports_and_retry()
+        with (
+            tempfile.TemporaryDirectory() as td,
+            patch.object(s, "publish_new", side_effect=OSError(errno.EIO, "io error")),
+            self.assertRaisesRegex(OSError, "io error"),
+        ):
+            publication_limit(td)
+
     def test_boundary(self):
         t = pd.Series(
             pd.to_datetime(["2026-01-01", "2026-01-10", "2026-01-17", "2026-01-17"])
@@ -205,6 +262,9 @@ class Synthetic(unittest.TestCase):
         self.assertTrue(np.array_equal(a[0], b[0]))
 
     def test_staged_reports_and_retry(self):
+        self.check_staged_reports_and_retry()
+
+    def check_staged_reports_and_retry(self):
         good = pd.DataFrame({"a": [1]})
         bad = pd.DataFrame({"a": [2]})
         for writer in (summary.export, lambda data, out: f.export(data, {}, out)):
@@ -217,6 +277,13 @@ class Synthetic(unittest.TestCase):
                 ):
                     writer(tables, out)
                 self.assertEqual(list(Path(td).iterdir()), [])
+                limit = publication_limit(td)
+                if limit is not None:
+                    with self.publication_error(limit) as caught:
+                        writer(tables, out)
+                    self.check_limitation(limit, caught.exception)
+                    self.assertEqual(list(Path(td).iterdir()), [])
+                    continue
                 writer(tables, out)
                 for name, table in tables.items():
                     pd.testing.assert_frame_equal(
@@ -227,27 +294,37 @@ class Synthetic(unittest.TestCase):
                 self.assertTrue((out / "first.csv").is_file())
 
     def test_preserve_concurrent_report(self):
+        self.check_preserve_concurrent_report()
+
+    def check_preserve_concurrent_report(self):
         with tempfile.TemporaryDirectory() as td:
             out = Path(td) / "report"
+            limit = publication_limit(td)
             with (
-                self.assertRaisesRegex(ValueError, "^use new folder$"),
+                self.publication_error(limit) as caught,
                 s.stage_report(out) as stage,
             ):
                 (stage / "sample.csv").write_bytes(b"new")
                 out.mkdir()
                 (out / "sample.csv").write_bytes(b"other")
+            self.check_limitation(limit, caught.exception)
             self.assertEqual((out / "sample.csv").read_bytes(), b"other")
 
     def test_protect_empty_destination_at_publication(self):
+        self.check_protect_empty_destination_at_publication()
+
+    def check_protect_empty_destination_at_publication(self):
         with tempfile.TemporaryDirectory() as td:
             out = Path(td) / "report"
+            limit = publication_limit(td)
             with (
-                self.assertRaisesRegex(ValueError, "^use new folder$"),
+                self.publication_error(limit) as caught,
                 s.stage_report(out) as stage,
             ):
                 (stage / "sample.csv").write_bytes(b"new")
                 out.mkdir()
                 original = out.stat().st_ino
+            self.check_limitation(limit, caught.exception)
             self.assertEqual(out.stat().st_ino, original)
             self.assertEqual(list(out.iterdir()), [])
             self.assertEqual(list(Path(td).iterdir()), [out])
