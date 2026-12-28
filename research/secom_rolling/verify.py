@@ -3,13 +3,23 @@ import platform
 import sys
 import unittest
 from hashlib import sha256
+from io import BytesIO
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import sklearn
 
+from .experiment import read_bounded
+
 OUT = Path(os.environ.get("SECOM_RESULTS", "results"))
+
+
+CSV_LIMIT = 1024**2
+
+
+def table(path):
+    return pd.read_csv(BytesIO(read_bounded(path, CSV_LIMIT)))
 
 
 def check_environment():
@@ -30,8 +40,8 @@ def check_environment():
 
 class Evidence(unittest.TestCase):
     def test_legacy(self):
-        v = pd.read_csv(Path(__file__).with_name("prior.csv")).merge(
-            pd.read_csv(OUT / "models.csv"),
+        v = table(Path(__file__).with_name("prior.csv")).merge(
+            table(OUT / "models.csv"),
             on=["start", "lag", "model", "replicate"],
             validate="1:1",
         )
@@ -39,11 +49,11 @@ class Evidence(unittest.TestCase):
         self.assertTrue((v.hits_x == v.hits_y).all() and (v.ap_x == v.ap_y).all())
 
     def test_data(self):
-        t = pd.read_csv(OUT / "cohorts.csv")
+        t = table(OUT / "cohorts.csv")
         self.assertEqual(len(t), 27)
         self.assertEqual(t.eligible.sum(), 22)
         self.assertEqual(t[t.eligible == 0].fail.sum(), 27)
-        a = pd.read_csv(OUT / "details.csv")
+        a = table(OUT / "details.csv")
         self.assertEqual(len(a), 22 * 3 * 41 * 3)
         keys = ["phase", "start", "lag", "seed", "mode", "run"]
         b = a.merge(a[a.policy == "rank"][keys + ["hits"]], on=keys, validate="m:1")
@@ -53,7 +63,7 @@ class Evidence(unittest.TestCase):
         self.assertTrue(a[a["mode"] == "scatter"]["flags"].eq(0).all())
 
     def test_pairs(self):
-        a = pd.read_csv(OUT / "allocation.csv")
+        a = table(OUT / "allocation.csv")
         self.assertEqual(len(a), 30)
         self.assertTrue((a.base + a.gain - a.loss == a.new).all())
         self.assertTrue(
@@ -61,21 +71,21 @@ class Evidence(unittest.TestCase):
         )
 
     def test_details(self):
-        a = pd.read_csv(OUT / "fallback.csv")
+        a = table(OUT / "fallback.csv")
         self.assertEqual(len(a), 369)
         self.assertEqual(
             a.query("mode=='clean'").groupby("phase").hits.sum().tolist(), [3, 3]
         )
 
     def test_alignment(self):
-        q = pd.read_csv(OUT / "sequential.csv")
+        q = table(OUT / "sequential.csv")
         keys = ["start", "lag", "seed"]
-        b = q.merge(pd.read_csv(OUT / "allocation.csv"), on=keys, validate="1:1")
+        b = q.merge(table(OUT / "allocation.csv"), on=keys, validate="1:1")
         self.assertEqual(len(b), 30)
         self.assertTrue((b.frozen == b.base).all() and (b.delayed == b.new).all())
         self.assertTrue((q.frozen + q.gain - q.loss == q.now).all())
         t = (
-            pd.read_csv(OUT / "models.csv")
+            table(OUT / "models.csv")
             .query('model=="RF360"')
             .rename(columns={"replicate": "seed"})
         )
@@ -100,7 +110,9 @@ class Evidence(unittest.TestCase):
         }
         for name, digest in expected.items():
             with self.subTest(name=name):
-                self.assertEqual(sha256((OUT / name).read_bytes()).hexdigest(), digest)
+                self.assertEqual(
+                    sha256(read_bounded(OUT / name, CSV_LIMIT)).hexdigest(), digest
+                )
 
 
 if __name__ == "__main__":

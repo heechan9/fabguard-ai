@@ -1,6 +1,7 @@
 """Paired development replay. No scoring of the 392-row final split."""
 
 import os
+import stat
 import tempfile
 from hashlib import sha256
 from pathlib import Path
@@ -18,10 +19,28 @@ def require(c, msg):
         raise ValueError(msg)
 
 
+def read_bounded(path, limit):
+    """Read one small regular file with a hard cap even if the file grows."""
+
+    def opener(name, flags):
+        return os.open(
+            name, flags | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+        )
+
+    require(stat.S_ISREG(path.lstat().st_mode), "expected a regular file")
+    with open(path, "rb", opener=opener) as stream:
+        info = os.fstat(stream.fileno())
+        require(stat.S_ISREG(info.st_mode), "expected a regular file")
+        require(info.st_size <= limit, "file too large")
+        data = stream.read(limit + 1)
+        require(len(data) <= limit, "file too large")
+        return data
+
+
 def snapshot(folder):
     with tempfile.TemporaryDirectory() as tmp:
         for name, digest in OFFICIAL_HASHES.items():
-            blob = (folder / name).read_bytes()
+            blob = read_bounded(folder / name, 8 * 1024**2)
             require(sha256(blob).hexdigest() == digest, "source " + name)
             (Path(tmp) / name).write_bytes(blob)
         dev, _ = time_holdout(load_secom(Path(tmp)))

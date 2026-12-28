@@ -246,3 +246,30 @@ class Audit(unittest.TestCase):
             self.assertRaisesRegex(RuntimeError, "reference environment"),
         ):
             verify.check_environment()
+
+    def test_read_limits(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "data"
+            path.write_bytes(b"test")
+            self.assertEqual(experiment.read_bounded(path, 4), b"test")
+            with self.assertRaisesRegex(ValueError, "too large"):
+                experiment.read_bounded(path, 3)
+            with self.assertRaisesRegex(ValueError, "regular"):
+                experiment.read_bounded(path.parent, 4)
+            with path.open("wb") as stream:
+                stream.truncate(verify.CSV_LIMIT + 1)
+            with self.assertRaisesRegex(ValueError, "too large"):
+                verify.table(path)
+
+    @unittest.skipUnless(os.name == "posix", "POSIX file types")
+    def test_reject_links_and_pipes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "data"
+            path.write_bytes(b"test")
+            link = path.with_name("link")
+            link.symlink_to(path)
+            pipe = path.with_name("pipe")
+            os.mkfifo(pipe)
+            for target in (pipe, link):
+                with self.assertRaisesRegex(ValueError, "regular"):
+                    experiment.read_bounded(target, 4)
