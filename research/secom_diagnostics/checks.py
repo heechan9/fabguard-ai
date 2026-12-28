@@ -226,16 +226,35 @@ class Synthetic(unittest.TestCase):
         m1, a = s.fit((x, t, y, ids), 275, 7)
         m2, b = s.fit((x2, t, y2, ids), 275, 7)
         self.assertEqual(m1, m2)
-        for outputs in (a, b):
+        # A positive control changes *only* the labels of eligible past rows.
+        # A constant predictor can satisfy invariance but cannot pass this check.
+        self.assertEqual(m1["train"], 107)
+        self.assertEqual(m1["train_fail"], 22)
+        history_labels = y.copy()
+        history_labels[:107] = x.iloc[:107, 0].to_numpy() > 0
+        m3, shifted = s.fit((x, t, history_labels, ids), 275, 7)
+        self.assertEqual(m3["train_fail"], int(history_labels[:107].sum()))
+        self.assertNotEqual(m3["train_fail"], m1["train_fail"])
+        for outputs in (a, b, shifted):
             self.assertEqual(
                 tuple(item[0] for item in outputs), (20260822, 20260823, 20260824)
             )
             for _, scores, ranks in outputs:
                 self.assertEqual(scores.shape, (100,))
+                self.assertTrue(np.isfinite(scores).all())
+                self.assertTrue(((scores >= 0) & (scores <= 1)).all())
+                self.assertGreater(np.ptp(scores), 0)
+                np.testing.assert_array_equal(ranks["rf"], s.rank(scores, ids[275:375]))
                 self.assertEqual(set(ranks), s.METHODS)
                 self.assertEqual(len(ranks), 46)
                 for vector in ranks.values():
                     np.testing.assert_array_equal(np.sort(vector), np.arange(1, 101))
+        for (_, raw, ranks), (_, changed, other) in zip(a, shifted, strict=True):
+            self.assertFalse(np.allclose(raw, changed))
+            self.assertFalse(np.array_equal(ranks["rf"] <= 10, other["rf"] <= 10))
+            self.assertFalse(
+                np.array_equal(ranks["pooled"] <= 10, other["pooled"] <= 10)
+            )
         for (seed, p, ra), (seed2, q, rb) in zip(a, b, strict=True):
             self.assertTrue(
                 seed == seed2 and np.array_equal(p, q) and ra.keys() == rb.keys()
@@ -306,16 +325,13 @@ class Synthetic(unittest.TestCase):
             with tempfile.TemporaryDirectory() as td:
                 target = Path(td) / "out"
                 table = pd.DataFrame({"a": [1]})
+                required = dict.fromkeys(names, table)
                 partial = dict.fromkeys(names[1:], table)
-                for unexpected in (
-                    None,
-                    "unknown",
-                    "another/name",
-                    str(Path(td) / "other"),
-                ):
-                    payload = partial.copy()
-                    if unexpected is not None:
-                        payload[unexpected] = table
+                invalid = [partial]
+                for unexpected in ("unknown", "another/name", str(Path(td) / "other")):
+                    invalid.append({**required, unexpected: table})
+                    invalid.append({**partial, unexpected: table})
+                for payload in invalid:
                     with (
                         patch.object(table, "to_csv") as write,
                         self.assertRaisesRegex(
@@ -473,6 +489,31 @@ class Evidence(unittest.TestCase):
 
     def test_reconcile(self):
         stat = summary.summarize(self.root / "results")
+        # Frozen expectations from the development run before this review.
+        expected = pd.DataFrame(
+            [
+                ["drift", 1, 1, 3, 6, 0, 0, np.nan, "HOLD"],
+                ["experts", 3, 1, 1, 3, 0, 1, 0.0, "HOLD"],
+            ],
+            columns=[
+                "method",
+                "phase_wins",
+                "phase_ties",
+                "phase_losses",
+                "seed_phase_losses",
+                "lags_above_random",
+                "lags_robust",
+                "pooled_wins",
+                "decision",
+            ],
+        )
+        pd.testing.assert_frame_equal(
+            stat["screen"].reset_index(drop=True), expected, check_exact=True
+        )
+        self.assertEqual(
+            set(stat),
+            {"by_lag", "by_seed", "by_phase", "by_phase_seed", "controls", "screen"},
+        )
         for k, v in stat.items():
             stored = pd.read_csv(self.root / "summary" / (k + ".csv"))
             current = pd.read_csv(
