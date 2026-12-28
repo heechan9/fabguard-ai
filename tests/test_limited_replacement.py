@@ -75,6 +75,9 @@ class LimitedReplacementTests(unittest.TestCase):
                         list(result[k - n :]),
                         [x for x in prop[:k] if x not in before][:n],
                     )
+                    self.assertEqual(
+                        result[: k - n], tuple(x for x in base[:k] if x in actual)
+                    )
                     keep = [x for x in base[:k] if x not in wanted]
                     self.assertEqual(
                         [x for x in result if x not in wanted], keep[: len(keep) - n]
