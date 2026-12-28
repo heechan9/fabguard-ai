@@ -8,20 +8,20 @@ import os
 import platform
 import stat
 import sys
+import tempfile
 import warnings
 import zipfile
 from concurrent.futures import ProcessPoolExecutor
+from contextlib import contextmanager
 from itertools import chain
 from pathlib import Path
 
-for key in (
-    "OPENBLAS_NUM_THREADS",
-    "MKL_NUM_THREADS",
-    "OMP_NUM_THREADS",
-    "NUMEXPR_NUM_THREADS",
-    "BLIS_NUM_THREADS",
-):
-    os.environ[key] = "1"
+os.environ["OPENBLAS_NUM_THREADS"] = "1"
+os.environ["MKL_NUM_THREADS"] = "1"
+os.environ["OMP_NUM_THREADS"] = "1"
+os.environ["NUMEXPR_NUM_THREADS"] = "1"
+os.environ["BLIS_NUM_THREADS"] = "1"
+
 import numpy as np
 import pandas as pd
 import scipy
@@ -32,6 +32,7 @@ from sklearn.exceptions import ConvergenceWarning
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import adjusted_rand_score, average_precision_score
+from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 warnings.filterwarnings("error", category=ConvergenceWarning)
@@ -39,6 +40,10 @@ HERE = Path(__file__).resolve().parent
 SEEDS = (20260822, 20260823, 20260824)
 LAGS = (0, 7, 30)
 REPS = 20
+CELLS = {
+    (k, lag) for k in range(275, 1175, 100) for lag in LAGS if lag != 30 or k >= 775
+}
+REFERENCE_KEYS = {(k, lag, seed) for k, lag in CELLS for seed in SEEDS}
 ARCH = "eea568baf3c2229096d7d294cf0b096b5502bd96d92c0b80a65b84714059be8e"
 REF = "449ea2a0c88a1d1e5e95fa7c8c12192a6592f18c1758283b42534090877191e6"
 
@@ -170,26 +175,31 @@ def correct(b, gap, flag):
     return z
 
 
+def fit_forest(a, y, seed):
+    return make_pipeline(
+        SimpleImputer(strategy="median", add_indicator=True),
+        RandomForestClassifier(
+            n_estimators=120,
+            min_samples_leaf=8,
+            max_features="sqrt",
+            class_weight="balanced_subsample",
+            random_state=seed,
+            n_jobs=1,
+        ),
+    ).fit(a, y)
+
+
 def rf_scores(a, b, y, ids, seed, shift, repseed):
     d, gap, flag, alarm = shift
-    im = SimpleImputer(strategy="median", add_indicator=True)
-    fit = im.fit_transform(a)
-    model = RandomForestClassifier(
-        n_estimators=120,
-        min_samples_leaf=8,
-        max_features="sqrt",
-        class_weight="balanced_subsample",
-        random_state=seed,
-        n_jobs=1,
-    ).fit(fit, y)
+    model = fit_forest(a, y, seed)
 
     def predict(z):
-        return model.predict_proba(im.transform(z))[:, 1]
+        return model.predict_proba(z)[:, 1]
 
     score = predict(b)
-    off = np.zeros_like(flag)
+    applied = flag if alarm else np.zeros_like(flag)
     moved = predict(correct(b, gap, flag))
-    active = predict(correct(b, gap, flag if alarm else off))
+    active = predict(correct(b, gap, applied))
     if not alarm:
         need(np.array_equal(active, score), "no-alarm identity")
     else:
@@ -199,19 +209,16 @@ def rf_scores(a, b, y, ids, seed, shift, repseed):
         "drift": rank(active, ids),
         "ungated_shift": rank(moved, ids),
     }
-    if alarm:
-        pool = np.flatnonzero(np.isfinite(d))
-        rng = np.random.default_rng(repseed)
-        placebos = []
-        for _ in range(REPS):
-            f = rng.choice(pool, flag.sum(), replace=False)
-            placebos.append(correct(b, gap, f))
-        scores = predict(np.vstack(placebos)).reshape(REPS, 100)
-        for i, p in enumerate(scores):
-            ranks[f"shuffle_sensor_{i:02}"] = rank(p, ids)
-    else:
-        for i in range(REPS):
-            ranks[f"shuffle_sensor_{i:02}"] = ranks["rf"]
+    # Match the number of actually adjusted columns, including zero off alarm.
+    pool = np.flatnonzero(np.isfinite(d))
+    rng = np.random.default_rng(repseed)
+    placebos = []
+    for _ in range(REPS):
+        chosen = rng.choice(pool, applied.sum(), replace=False)
+        placebos.append(correct(b, gap, chosen))
+    scores = predict(np.vstack(placebos)).reshape(REPS, 100)
+    for i, p in enumerate(scores):
+        ranks[f"shuffle_sensor_{i:02}"] = rank(p, ids)
     return score, ranks
 
 
@@ -220,14 +227,14 @@ def expert_inputs(x, y, test):
     keep = np.ones(len(y), bool)
     keep[cal] = False
     a, b = select_inputs(x.iloc[keep], pd.concat([x.iloc[cal], test]))
-    imp = SimpleImputer(strategy="median", add_indicator=True)
-    a = imp.fit_transform(a)
-    b = imp.transform(b)
-    scaler = StandardScaler().fit(a)
+    # One common coordinate system for clustering and all matched classifiers.
+    transform = make_pipeline(
+        SimpleImputer(strategy="median", add_indicator=True), StandardScaler()
+    ).fit(a)
     return (
-        np.clip(scaler.transform(a), -4, 4),
+        np.clip(transform.transform(a), -4, 4),
         y[keep],
-        np.clip(scaler.transform(b), -4, 4),
+        np.clip(transform.transform(b), -4, 4),
     )
 
 
@@ -361,11 +368,26 @@ def category(r):
     return "near" if min(r) <= 20 else "middle" if min(r) <= 50 else "deep"
 
 
+def validate_reference(base):
+    need(
+        base.model.eq("RF120").all()
+        and base.phase.eq(np.where(base.start < 775, "early", "later")).all(),
+        "RF metadata",
+    )
+    need(
+        len(base) == len(REFERENCE_KEYS)
+        and set(zip(base.start, base.lag, base.seed)) == REFERENCE_KEYS,
+        "RF keys",
+    )
+    need(base.gain.eq(0).all() and base.loss.eq(0).all(), "RF self comparison")
+
+
 def run(args):
     archive, lag = args
     data = load(archive)
     x, t, y, ids = data
     base = pd.read_csv(io.BytesIO(checked(HERE / "rf_saved.csv", REF, 32768)))
+    validate_reference(base)
     details = []
     gates = []
     misses = []
@@ -489,16 +511,14 @@ def combine(results):
 
 
 def check_cells(d, g, r):
-    expected = {
-        (k, l) for k in range(275, 1175, 100) for l in LAGS if l != 30 or k >= 775
-    }
+    expected = CELLS
     for frame in (g, r, d):
         need(
             frame.phase.eq(np.where(frame.start < 775, "early", "later")).all(), "phase"
         )
         need(not frame.isna().any().any(), "incomplete cells")
     need(len(g) == 22 and set(zip(g.start, g.lag)) == expected, "cell count")
-    expected3 = {(k, l, s) for k, l in expected for s in SEEDS}
+    expected3 = REFERENCE_KEYS
     need(len(r) == 66 and set(zip(r.start, r.lag, r.seed)) == expected3, "RF coverage")
     need(
         len(d) == 66 * len(METHODS) and set(d.method) == METHODS,
@@ -535,9 +555,26 @@ def versions():
     ]
 
 
-def main(archive, out):
-    out = Path(out)
+def fresh_destination(path):
+    out = Path(path)
     need(not out.exists() and not out.is_symlink(), "use new folder")
+    return out
+
+
+@contextmanager
+def stage_report(path):
+    """Publish a complete report in one rename on the destination filesystem."""
+    out = fresh_destination(path)
+    with tempfile.TemporaryDirectory(dir=out.parent, prefix=".secom-") as scratch:
+        staging = Path(scratch) / "report"
+        staging.mkdir()
+        yield staging
+        fresh_destination(out)
+        staging.rename(out)
+
+
+def main(archive, out):
+    out = fresh_destination(out)
     need(
         versions() == ENV,
         "reference environment " + str(versions()),
@@ -545,14 +582,19 @@ def main(archive, out):
     with ProcessPoolExecutor(max_workers=3) as pool:
         tables = combine(list(pool.map(run, [(archive, l) for l in LAGS])))
     need(tables.keys() == PRIMARY.keys(), "primary table coverage")
-    out.mkdir(exist_ok=False)
-    for name, df in tables.items():
-        raw = df.to_csv(index=False, float_format="%.10f", lineterminator="\n").encode()
-        need(hashlib.sha256(raw).hexdigest() == PRIMARY[name], f"replay drift: {name}")
-        with (out / f"{name}.csv").open("xb") as dest:
-            dest.write(raw)
-    with (out / "COMPLETE").open("xb") as marker:
-        marker.write((json.dumps(versions()) + "\n").encode())
+    with stage_report(out) as stage:
+        for name, df in tables.items():
+            raw = df.to_csv(
+                index=False, float_format="%.10f", lineterminator="\n"
+            ).encode()
+            need(
+                hashlib.sha256(raw).hexdigest() == PRIMARY[name],
+                f"replay drift: {name}",
+            )
+            with (stage / f"{name}.csv").open("xb") as dest:
+                dest.write(raw)
+        with (stage / "COMPLETE").open("xb") as marker:
+            marker.write((json.dumps(versions()) + "\n").encode())
 
 
 if __name__ == "__main__":

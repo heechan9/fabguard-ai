@@ -1,7 +1,6 @@
 """Summaries and the prespecified rejection screen. Reads aggregate tables only."""
 
 import sys
-from pathlib import Path
 
 import study
 
@@ -117,17 +116,20 @@ def summarize(folder):
     }
 
 
+def export(tables, out):
+    with study.stage_report(out) as stage:
+        for name, table in tables.items():
+            table.to_csv(
+                stage / (name + ".csv"),
+                mode="x",
+                index=False,
+                float_format="%.8f",
+                lineterminator="\n",
+            )
+
+
 if __name__ == "__main__":
     tables = summarize(sys.argv[1])
-    out = Path(sys.argv[2])
-    out.mkdir(exist_ok=False)
-    for name, table in tables.items():
-        table.to_csv(
-            out / (name + ".csv"),
-            mode="x",
-            index=False,
-            float_format="%.8f",
-            lineterminator="\n",
-        )
+    export(tables, sys.argv[2])
     for name in ("by_lag", "controls", "screen"):
         print(tables[name].round(3).to_string(index=False))

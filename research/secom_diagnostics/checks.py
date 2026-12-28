@@ -7,6 +7,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
 import study as s
 
@@ -58,6 +59,36 @@ class Synthetic(unittest.TestCase):
         _, r = s.rf_scores(a, a, np.arange(100) % 4 == 0, np.arange(100), 10, shift, 1)
         for v in r.values():
             self.assertTrue(np.array_equal(v, r["rf"]))
+
+    def test_no_alarm_placebos_match_applied_count(self):
+        a = np.random.default_rng(432).normal(size=(100, 10))
+        b = a.copy()
+        b[:, 0] += 8
+        shift = s.drift(a, b)
+        self.assertEqual(shift[2].sum(), 1)
+        self.assertFalse(shift[3])
+        with patch.object(s, "correct", wraps=s.correct) as correction:
+            _, ranks = s.rf_scores(
+                a, b, np.arange(100) % 4 == 0, np.arange(100), 7, shift, 12
+            )
+        self.assertEqual(correction.call_count, 2 + s.REPS)
+        for i, call in enumerate(correction.call_args_list[2:]):
+            self.assertEqual(call.args[2].size, 0)
+            np.testing.assert_array_equal(ranks[f"shuffle_sensor_{i:02}"], ranks["rf"])
+
+    def test_reference_metadata(self):
+        base = pd.read_csv(s.HERE / "rf_saved.csv")
+        s.validate_reference(base)
+        for col, val in [
+            ("phase", "wrong"),
+            ("model", "RF12"),
+            ("seed", -1),
+            ("loss", 1),
+        ]:
+            changed = base.copy()
+            changed.loc[0, col] = val
+            with self.subTest(col=col), self.assertRaisesRegex(ValueError, "RF"):
+                s.validate_reference(changed)
 
     def test_ties_budget(self):
         ids = np.arange(99, -1, -1)
@@ -135,20 +166,67 @@ class Synthetic(unittest.TestCase):
                 s.load(p)
             with self.assertRaises(ValueError):
                 s.checked(p, s.REF, 1024)
-            with self.assertRaises(ValueError):
+            with self.assertRaisesRegex(ValueError, "^use new folder$"):
                 s.main("unused", td)
+            with self.assertRaisesRegex(ValueError, "^use new folder$"):
+                f.main("unused", "unused", td)
             with self.assertRaises(ValueError):
                 summary.summarize(td)
 
     def test_secondary_mask_training(self):
-        x = pd.DataFrame(np.ones((200, 10)))
-        x.iloc[::3, 0:7] = np.nan
+        # The 180 fit rows split evenly between zero and 80% missing.
+        # Leaking the 20 reserved normals moves the median to 0 or 0.8.
         y = np.arange(200) % 2 == 0
+        cal = np.flatnonzero(~y)[4::5]
+        keep = np.ones(len(y), bool)
+        keep[cal] = False
+        x = pd.DataFrame(np.ones((200, 10)))
+        x.iloc[np.flatnonzero(keep)[:90], :8] = np.nan
+        expected = x.iloc[keep].isna().mean(axis=1).median()
+        self.assertAlmostEqual(expected, 0.4)
+        self.assertEqual(x.isna().mean(axis=1).median(), 0.0)
         a = f.availability_groups(x, y, 1)
-        x.iloc[np.flatnonzero(~y)[4::5]] = np.nan
+        x.iloc[cal] = np.nan
+        self.assertEqual(x.isna().mean(axis=1).median(), 0.8)
         b = f.availability_groups(x, y, 1)
+        self.assertEqual(a[2], expected)
+        self.assertEqual(b[2], expected)
         self.assertEqual(a[1:], b[1:])
         self.assertTrue(np.array_equal(a[0], b[0]))
+
+    def test_staged_reports_and_retry(self):
+        good = pd.DataFrame({"a": [1]})
+        bad = pd.DataFrame({"a": [2]})
+        for writer in (summary.export, lambda data, out: f.export(data, {}, out)):
+            with self.subTest(writer=writer), tempfile.TemporaryDirectory() as td:
+                out = Path(td) / "output"
+                tables = {"first": good, "second": bad}
+                with (
+                    patch.object(bad, "to_csv", side_effect=OSError("disk full")),
+                    self.assertRaisesRegex(OSError, "disk full"),
+                ):
+                    writer(tables, out)
+                self.assertEqual(list(Path(td).iterdir()), [])
+                writer(tables, out)
+                for name, table in tables.items():
+                    pd.testing.assert_frame_equal(
+                        pd.read_csv(out / f"{name}.csv"), table
+                    )
+                with self.assertRaisesRegex(ValueError, "^use new folder$"):
+                    writer(tables, out)
+                self.assertTrue((out / "first.csv").is_file())
+
+    def test_preserve_concurrent_report(self):
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "report"
+            with (
+                self.assertRaisesRegex(ValueError, "^use new folder$"),
+                s.stage_report(out) as stage,
+            ):
+                (stage / "sample.csv").write_bytes(b"new")
+                out.mkdir()
+                (out / "sample.csv").write_bytes(b"other")
+            self.assertEqual((out / "sample.csv").read_bytes(), b"other")
 
     def test_same_budget_but_invalid_ranks(self):
         ids = np.arange(1, 101)
@@ -250,11 +328,20 @@ class Evidence(unittest.TestCase):
         m = pd.read_csv(self.root / "supplement" / "matched.csv")
         self.assertEqual(len(d), 22 * 46)
         self.assertEqual(len(m), 6)
+        f.check_roster(d, m)
+        self.assertEqual(set(m.method), {"ungated_experts", "mask"})
+        self.assertEqual(set(m.lag), {0, 7, 30})
+        renamed = m.replace({"method": {"mask": "unknown"}})
+        for bad in (renamed, pd.concat([m.iloc[:-1], m.iloc[:1]])):
+            with self.assertRaisesRegex(ValueError, "matched roster"):
+                f.check_roster(d, bad)
+        with self.assertRaisesRegex(ValueError, "comparison roster"):
+            f.check_roster(d.replace({"method": {"mask": "unknown"}}), m)
         self.assertTrue(d.groupby(["start", "lag"]).method.nunique().eq(46).all())
         self.assertTrue((d.hits - d.pooled == d.gained - d.lost).all())
         for r in m.itertuples():
             a = d[d.lag == r.lag]
-            prefix = "km_random_" if r.method == "ungated_experts" else "mask_random_"
+            prefix = {"ungated_experts": "km_random_", "mask": "mask_random_"}[r.method]
             w = a[a.method.str.startswith(prefix)].groupby("method").hits.sum()
             self.assertEqual(len(w), 20)
             self.assertEqual(int(a[a.method == r.method].hits.sum()), r.hits)

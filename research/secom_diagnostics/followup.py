@@ -4,7 +4,6 @@ import json
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from itertools import chain
-from pathlib import Path
 
 import study as s
 
@@ -12,6 +11,27 @@ import study as s
 import numpy as np
 import pandas as pd
 from sklearn.metrics import adjusted_rand_score
+
+MATCHED = {"ungated_experts": "km_random_", "mask": "mask_random_"}
+METHODS = {
+    "pooled",
+    *MATCHED,
+    *(f"rf_{seed}" for seed in s.SEEDS),
+    *(f"{prefix}{i:02}" for prefix in MATCHED.values() for i in range(s.REPS)),
+}
+
+
+def check_roster(d, matched):
+    expected = {(k, lag, name) for k, lag in s.CELLS for name in METHODS}
+    s.need(
+        len(d) == len(expected) and set(zip(d.start, d.lag, d.method)) == expected,
+        "comparison roster",
+    )
+    pairs = {(lag, name) for lag in s.LAGS for name in MATCHED}
+    s.need(
+        len(matched) == len(pairs) and set(zip(matched.lag, matched.method)) == pairs,
+        "matched roster",
+    )
 
 
 def availability_groups(x, y, seed):
@@ -133,12 +153,9 @@ def run(args):
                 )
             )
         # Replicate RF membership for within-block diagnostic only; no placebo reruns.
-        d, _, f, _ = s.drift(a, b)
-        off = (d, np.zeros(a.shape[1]), f, False)
         rfs = []
         for rs in s.SEEDS:
-            _, rr = s.rf_scores(a, b, ty, idx, rs, off, seed)
-            rf = rr["rf"]
+            rf = s.rank(s.fit_forest(a, ty, rs).predict_proba(b)[:, 1], idx)
             rfs.append(rf)
             checks = prior[
                 (prior.start == k) & (prior.lag == lag) & (prior.seed == rs)
@@ -179,8 +196,7 @@ def run(args):
 
 
 def main(path, primary, out):
-    out = Path(out)
-    s.need(not out.exists() and not out.is_symlink(), "use new folder")
+    out = s.fresh_destination(out)
     s.need(s.versions() == s.ENV, "reference environment")
     tables = s.primary_tables(primary)
     with ProcessPoolExecutor(max_workers=3) as p:
@@ -266,7 +282,7 @@ def main(path, primary, out):
     )
     results = []
     for lag, t in totals.groupby("lag"):
-        for name, prefix in [("ungated_experts", "km_random"), ("mask", "mask_random")]:
+        for name, prefix in MATCHED.items():
             v = t[t.method.str.startswith(prefix)].hits
             w = t[t.method == name].iloc[0]
             results.append(
@@ -285,25 +301,34 @@ def main(path, primary, out):
                 }
             )
     table = pd.DataFrame(results)
-    out.mkdir(exist_ok=False)
-    for name, t in {
-        "diagnostics": profile,
-        "comparisons": d,
-        "matched": table,
-        "within": within,
-        "persistent": same,
-    }.items():
-        t.to_csv(
-            out / (name + ".csv"),
-            mode="x",
-            index=False,
-            float_format="%.9f",
-            lineterminator="\n",
-        )
-    with (out / "groups.json").open("x", encoding="utf-8", newline="\n") as dest:
-        dest.write(json.dumps(repeated, indent=2) + "\n")
+    check_roster(d, table)
+    export(
+        {
+            "diagnostics": profile,
+            "comparisons": d,
+            "matched": table,
+            "within": within,
+            "persistent": same,
+        },
+        repeated,
+        out,
+    )
     print(table.to_string(index=False))
     print(repeated)
+
+
+def export(tables, groups, out):
+    with s.stage_report(out) as stage:
+        for name, table in tables.items():
+            table.to_csv(
+                stage / (name + ".csv"),
+                mode="x",
+                index=False,
+                float_format="%.9f",
+                lineterminator="\n",
+            )
+        with (stage / "groups.json").open("x", encoding="utf-8", newline="\n") as dest:
+            dest.write(json.dumps(groups, indent=2) + "\n")
 
 
 if __name__ == "__main__":
