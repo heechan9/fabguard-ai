@@ -129,7 +129,8 @@ def export(tables, out):
 
 
 if __name__ == "__main__":
+    destination = study.fresh_destination(sys.argv[2])
     tables = summarize(sys.argv[1])
-    export(tables, sys.argv[2])
+    export(tables, destination)
     for name in ("by_lag", "controls", "screen"):
         print(tables[name].round(3).to_string(index=False))

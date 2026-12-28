@@ -157,8 +157,41 @@ class Synthetic(unittest.TestCase):
         ]:
             with self.assertRaises(ValueError):
                 s.rank(a, b)
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "^rank permutation$"):
             s.compare(ids < 10, ids, ids + 1)
+
+    def test_budget_boundaries(self):
+        ids = np.arange(100)
+        ten = ids < 10
+        s.require_budget(ten, ten)
+        for n in (9, 11):
+            wrong = ids < n
+            for before, after in ((ten, wrong), (wrong, ten), (wrong, wrong)):
+                with self.assertRaisesRegex(ValueError, "^budget$"):
+                    s.require_budget(before, after)
+        with patch.object(s, "require_budget", wraps=s.require_budget) as check:
+            pair = s.compare(ten, ids + 1, 100 - ids)
+        check.assert_called_once()
+        np.testing.assert_array_equal(check.call_args.args[0], ids >= 90)
+        np.testing.assert_array_equal(check.call_args.args[1], ten)
+        self.assertEqual(pair, {"hits": 10, "gained": 10, "lost": 0, "swapped": 10})
+
+    def test_missing_parent_before_compute(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            for parent in (root / "missing", root / "file"):
+                if parent.name == "file":
+                    parent.write_bytes(b"unchanged")
+                dest = parent / "out"
+                with self.assertRaisesRegex(ValueError, "^missing output parent$"):
+                    s.main("unused", dest)
+                with self.assertRaisesRegex(ValueError, "^missing output parent$"):
+                    f.main("unused", "unused", dest)
+                with self.assertRaisesRegex(ValueError, "^missing output parent$"):
+                    summary.export({}, dest)
+                self.assertFalse(dest.exists())
+            self.assertEqual((root / "file").read_bytes(), b"unchanged")
+            self.assertFalse((root / "missing").exists())
 
     def test_miss_buckets(self):
         for n, name in [

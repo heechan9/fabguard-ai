@@ -341,13 +341,23 @@ def fit(data, k, lag):
     return meta, outputs
 
 
+def require_budget(before, after):
+    for selected in (before, after):
+        need(
+            selected.shape == (100,)
+            and selected.dtype == bool
+            and selected.sum() == 10,
+            "budget",
+        )
+
+
 def compare(y, r, ref):
     for values in (r, ref):
         need(np.array_equal(np.sort(values), np.arange(1, 101)), "rank permutation")
     need(y.shape == (100,) and y.dtype == bool, "binary target")
     before = ref <= 10
     after = r <= 10
-    need(before.sum() == after.sum() == 10, "budget")
+    require_budget(before, after)
     gain = (y & after & ~before).sum()
     loss = (y & ~after & before).sum()
     hits = (y & after).sum()
@@ -558,6 +568,7 @@ def versions():
 
 def fresh_destination(path):
     out = Path(path)
+    need(out.parent.is_dir(), "missing output parent")
     need(not out.exists() and not out.is_symlink(), "use new folder")
     return out
 
