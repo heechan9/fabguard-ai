@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .experiment import perturb, require, snapshot
+from .experiment import perturb, publish, require, snapshot
 from .replay import choose, delta
 
 
@@ -66,7 +66,7 @@ def save(source, out):
         ],
     )
     out.mkdir(exist_ok=True, parents=True)
-    r.to_csv(out / "fallback.csv", index=False)
+    publish(r, out / "fallback.csv")
     print(r.query('mode=="clean"').to_string(index=False))
     print(
         r.groupby(["phase", "mode", "run"])[["hits", "gain", "loss", "moved"]]

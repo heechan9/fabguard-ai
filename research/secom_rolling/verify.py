@@ -1,11 +1,31 @@
 import os
+import platform
+import sys
 import unittest
 from hashlib import sha256
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
+import sklearn
 
 OUT = Path(os.environ.get("SECOM_RESULTS", "results"))
+
+
+def check_environment():
+    reference = ("linux", "3.12.16", "2.3.5", "2.2.3", "1.8.0")
+    actual = (
+        sys.platform,
+        platform.python_version(),
+        np.__version__,
+        pd.__version__,
+        sklearn.__version__,
+    )
+    if actual != reference:
+        raise RuntimeError(
+            "CSV byte verification requires the reference environment "
+            f"(OS, Python, NumPy, pandas, scikit-learn) {reference}, found {actual}"
+        )
 
 
 class Evidence(unittest.TestCase):
@@ -67,6 +87,7 @@ class Evidence(unittest.TestCase):
             )
 
     def test_all_snapshots(self):
+        check_environment()
         expected = {
             "allocation.csv": "ff1a49aaa42ed838fbfbf99cd048c825d630dc2271e02da30f30f56bdb7b9d4b",
             "cohorts.csv": "def2e86c825cc4964c2e56c5fed84fc581f5c1886a1a1fd34e04817587f7bc70",

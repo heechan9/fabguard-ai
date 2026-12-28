@@ -24,7 +24,9 @@ Cells report mean failures found over the three partitions or seeds. The order c
 
 ## Reproduction
 
-Use a fresh output directory outside the repository. Place secom.data, secom.names and secom_labels.data in the input directory. The loader checks the three digests in src/fabguard/config.py against a private copy. Reference environment was Linux, Python 3.12.16, NumPy 2.3.5, pandas 2.2.3 and scikit-learn 1.8.0. The byte checks are specific to this environment, including newline conventions. No new dependencies are required.
+Use a fresh output directory outside the repository. Place secom.data, secom.names and secom_labels.data in the input directory. The loader checks the three digests in src/fabguard/config.py against a private copy. Reference environment was Linux, Python 3.12.16, NumPy 2.3.5, pandas 2.2.3 and scikit-learn 1.8.0. The snapshot test checks these versions before comparing bytes. The five other evidence tests can run independently of the version check. Use the same environment to generate and verify tables. No new dependencies are required.
+
+The replay uses three workers by default. WORKERS must be a positive integer and is capped at the 27 tasks. Each table is completed in a temporary directory and published with a hard link on the same filesystem. Existing tables cause an error. Use a separate empty directory for each run and verify after all four commands finish. Publication is atomic per CSV only.
 
 ```bash
 export PYTHONPATH=src
@@ -35,7 +37,7 @@ for module in replay allocation sequential fallback
 do
     python -m "research.secom_rolling.$module" /path/to/secom "$SECOM_RESULTS" || exit 1
 done
-python -m research.secom_rolling.verify -v
+python -m unittest -v research.secom_rolling.verify
 ```
 
-The CI tests use fixtures. Separate local verification checks the eight regenerated tables and 60 matching development aggregates from an earlier replay (prior.csv). The main comparison uses 22 eligible block-delay combinations. In details.csv, gained, lost and swaps are paired against ranking on the same inputs. Moved counts replacements relative to the same policy with no extra masking. The random expectation is for the tenth slot only, retaining the first nine. Full input data, fitted models and private reviewer conversations are excluded.
+The CI tests use fixtures. The final command runs six separate evidence tests and should report six passes on the pinned environment. Separate local verification checks the eight regenerated tables and 60 matching development aggregates from an earlier replay (prior.csv). The main comparison uses 22 eligible block-delay combinations. In details.csv, gained, lost and swaps are paired against ranking on the same inputs. Moved counts replacements relative to the same policy with no extra masking. The random expectation is for the tenth slot only, retaining the first nine. Full input data, fitted models and private reviewer conversations are excluded.

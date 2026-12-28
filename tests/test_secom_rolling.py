@@ -1,15 +1,19 @@
+import os
+import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
 
+from fabguard.config import ExperimentConfig
+from fabguard.modeling import build_pipeline, candidates
+from research.secom_rolling import experiment, replay, verify
 from research.secom_rolling.allocation import reallocate
 from research.secom_rolling.fallback import score
 from research.secom_rolling.replay import (
-    ExperimentConfig,
     available,
-    build_pipeline,
-    candidates,
     choose,
     delta,
     trainable,
@@ -135,7 +139,7 @@ class Audit(unittest.TestCase):
 
         with (
             patch.object(seq, "snapshot", return_value=data),
-            patch.object(seq, "build_pipeline", side_effect=lambda *_: Probe()),
+            patch.object(experiment, "build_pipeline", side_effect=lambda *_: Probe()),
         ):
             result = seq.run_pair((None, 275, 7, 0))
             data.loc[375:, "feature_000"] = 0
@@ -166,7 +170,6 @@ class Audit(unittest.TestCase):
         self.assertEqual((models, rows), ([], []))
 
     def test_input_integrity(self):
-        from pathlib import Path
         from tempfile import TemporaryDirectory
 
         from research.secom_rolling.experiment import OFFICIAL_HASHES, snapshot
@@ -189,3 +192,57 @@ class Audit(unittest.TestCase):
             self.assertEqual(m.isna().to_numpy().sum(), 3000)
             if kind == "block":
                 self.assertEqual(m.isna().all().sum(), 30)
+
+    def test_shared_forest(self):
+        x = pd.DataFrame({"x": np.arange(100)})
+        y = pd.Series(np.arange(100) % 2)
+        with self.assertRaisesRegex(ValueError, "training alignment"):
+            experiment.fit_forest(x, y.iloc[::-1], 0)
+        with self.assertRaisesRegex(ValueError, "seed offset"):
+            experiment.fit_forest(x, y, 3)
+        rf = experiment.fit_forest(x, y, 1).named_steps["model"]
+        self.assertEqual(
+            (rf.n_estimators, rf.random_state, rf.n_jobs), (360, 20260823, 1)
+        )
+        self.assertEqual((rf.min_samples_leaf, rf.max_depth), (8, None))
+
+    def test_workers(self):
+        with patch.dict(os.environ, clear=False):
+            os.environ.pop("WORKERS", None)
+            self.assertEqual(replay.worker_count(), 3)
+            for raw in ("", "x", "0", "-1"):
+                os.environ["WORKERS"] = raw
+                with self.assertRaisesRegex(ValueError, "WORKERS"):
+                    replay.worker_count()
+            for raw, wanted in (("1", 1), ("100", 27)):
+                os.environ["WORKERS"] = raw
+                self.assertEqual(replay.worker_count(), wanted)
+
+    def test_publish(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "table.csv"
+
+            def interrupt(staged, **kwargs):
+                staged.write_bytes(b"partial")
+                self.assertFalse(path.exists())
+                raise OSError("interrupted")
+
+            frame = pd.DataFrame({"hits": [1]})
+            with (
+                patch.object(frame, "to_csv", side_effect=interrupt),
+                self.assertRaisesRegex(OSError, "interrupted"),
+            ):
+                experiment.publish(frame, path)
+            self.assertFalse(path.exists())
+            experiment.publish(frame, path)
+            with self.assertRaises(FileExistsError):
+                experiment.publish(frame * 2, path)
+            self.assertEqual(path.read_bytes(), b"hits\n1\n")
+            self.assertEqual(list(path.parent.iterdir()), [path])
+
+    def test_environment_drift(self):
+        with (
+            patch.object(verify.pd, "__version__", "other"),
+            self.assertRaisesRegex(RuntimeError, "reference environment"),
+        ):
+            verify.check_environment()

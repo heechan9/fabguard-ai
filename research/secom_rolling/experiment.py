@@ -1,5 +1,6 @@
 """Paired development replay. No scoring of the 392-row final split."""
 
+import os
 import tempfile
 from hashlib import sha256
 from pathlib import Path
@@ -7,8 +8,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from fabguard.config import OFFICIAL_HASHES
+from fabguard.config import OFFICIAL_HASHES, ExperimentConfig
 from fabguard.data import load_secom, time_holdout
+from fabguard.modeling import build_pipeline, candidates
 
 
 def require(c, msg):
@@ -45,3 +47,31 @@ def perturb(z, i):
 
 def available(ts, start, delay):
     return ts + pd.to_timedelta(delay, unit="D") < start
+
+
+def fit_forest(features, labels, seed_offset):
+    """Fit the same RF for every eligible window and allocation policy."""
+    require(seed_offset in (0, 1, 2), "seed offset")
+    require(features.index.equals(labels.index), "training alignment")
+    cfg = ExperimentConfig()
+    candidate = next(
+        c for c in candidates(cfg) if c.name == "random_forest_depth_none_leaf_8"
+    )
+    model = build_pipeline(candidate, cfg)
+    model.set_params(
+        model__n_jobs=1,
+        model__random_state=cfg.random_seed + seed_offset,
+        model__n_estimators=360,
+    )
+    model.fit(features, labels)
+    return model
+
+
+def publish(table, path, *, float_format=None):
+    """Publish a complete CSV once. Never replace an existing result."""
+    with tempfile.TemporaryDirectory(dir=path.parent) as directory:
+        staged = Path(directory) / path.name
+        table.to_csv(
+            staged, index=False, float_format=float_format, lineterminator="\n"
+        )
+        os.link(staged, path)

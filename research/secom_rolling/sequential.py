@@ -7,11 +7,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from fabguard.config import ExperimentConfig
-from fabguard.modeling import build_pipeline, candidates
-
 from .allocation import reallocate
-from .experiment import available, require, snapshot
+from .experiment import available, fit_forest, publish, require, snapshot
 from .replay import choose, trainable
 
 
@@ -32,15 +29,7 @@ def fit_predict(d, x, i, lag, k):
     use = available(d.timestamp, d.timestamp[i], lag)
     require(not use.iloc[i:].any(), "training time")
     require(trainable(d.label[use]), "cold start")
-    cfg = ExperimentConfig()
-    c = next(c for c in candidates(cfg) if c.name == "random_forest_depth_none_leaf_8")
-    m = build_pipeline(c, cfg)
-    m.set_params(
-        model__n_jobs=1,
-        model__random_state=cfg.random_seed + k,
-        model__n_estimators=360,
-    )
-    m.fit(x[use], d.label[use])
+    m = fit_forest(x[use], d.label[use], k)
     return m, int(use.sum())
 
 
@@ -126,7 +115,7 @@ if __name__ == "__main__":
             "loss",
         ],
     )
-    r.to_csv(out / "sequential.csv", index=False)
+    publish(r, out / "sequential.csv")
     print(
         r.groupby(["phase", "lag", "seed"])[
             ["frozen", "refresh", "delayed", "now", "now_refresh", "gain", "loss"]

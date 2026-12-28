@@ -7,10 +7,18 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import average_precision_score
 
-from fabguard.config import ExperimentConfig
-from fabguard.modeling import build_pipeline, candidates
+from .experiment import available, fit_forest, perturb, publish, require, snapshot
 
-from .experiment import available, perturb, require, snapshot
+
+def worker_count():
+    raw = os.getenv("WORKERS", "3")
+    error = "WORKERS must be a positive integer"
+    try:
+        count = int(raw)
+    except ValueError as exc:
+        raise ValueError(error) from exc
+    require(count > 0, error)
+    return min(count, 27)  # Nine blocks times three delays.
 
 
 def choose(s, ids, u=None):
@@ -77,11 +85,7 @@ def task(job):
     info = (phase, i, lag, len(yt), int(yt.sum()), int(y.sum()), int(trainable(yt)))
     if not trainable(yt):
         return info, [], []
-    cfg = ExperimentConfig()
     x = d.filter(regex="^feature_")
-    candidate = next(
-        c for c in candidates(cfg) if c.name == "random_forest_depth_none_leaf_8"
-    )
     cases = list(perturb(x.iloc[i : i + 100], i))
     test = pd.concat([z for _, _, z in cases], ignore_index=True)
     rows = []
@@ -95,13 +99,7 @@ def task(job):
         )
 
     for k in range(3):
-        m = build_pipeline(candidate, cfg)
-        m.set_params(
-            model__n_jobs=1,
-            model__random_state=cfg.random_seed + k,
-            model__n_estimators=360,
-        )
-        m.fit(x[use], yt)
+        m = fit_forest(x[use], yt, k)
         both, nflags = transform(m, test)
         trees = m.named_steps["model"].estimators_
         probs = np.stack(
@@ -163,7 +161,7 @@ def task(job):
 
 def save(source, out):
     out.mkdir(exist_ok=True, parents=True)
-    with ProcessPoolExecutor(int(os.getenv("WORKERS", "3"))) as pool:
+    with ProcessPoolExecutor(worker_count()) as pool:
         items = list(
             pool.map(
                 task,
@@ -218,7 +216,7 @@ def save(source, out):
         ("prediction", agg.reset_index()),
         ("selection", outcomes.reset_index()),
     ]:
-        t.to_csv(out / (name + ".csv"), index=False, float_format="%.9f")
+        publish(t, out / (name + ".csv"), float_format="%.9f")
     print(info.to_string(index=False))
     print(agg.round(4))
     print(outcomes.round(3).to_string())
