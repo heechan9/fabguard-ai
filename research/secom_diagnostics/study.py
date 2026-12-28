@@ -1,6 +1,7 @@
 """SECOM exploratory replay. Run 'python study.py secom.zip NEW_DIRECTORY'."""
 
 # This standalone replay fixes thread counts before importing numeric libraries.
+import ctypes
 import hashlib
 import io
 import json
@@ -561,6 +562,41 @@ def fresh_destination(path):
     return out
 
 
+def publish_new(staging, out):
+    """Publish atomically. Never use a check followed by a replacing rename."""
+    if os.name == "nt":
+        # On Windows os.rename refuses existing names, including empty folders.
+        os.rename(staging, out)
+        return
+    source = os.fsencode(staging)
+    target = os.fsencode(out)
+    need(b"\0" not in source and b"\0" not in target, "invalid path")
+    libc = ctypes.CDLL(None, use_errno=True)
+    if sys.platform.startswith("linux") and hasattr(libc, "renameat2"):
+        at_fdcwd, rename_noreplace = -100, 1
+        rename = libc.renameat2
+        rename.argtypes = (
+            ctypes.c_int,
+            ctypes.c_char_p,
+            ctypes.c_int,
+            ctypes.c_char_p,
+            ctypes.c_uint,
+        )
+        rename.restype = ctypes.c_int
+        result = rename(at_fdcwd, source, at_fdcwd, target, rename_noreplace)
+    elif sys.platform == "darwin" and hasattr(libc, "renamex_np"):
+        rename_excl = 4
+        rename = libc.renamex_np
+        rename.argtypes = (ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint)
+        rename.restype = ctypes.c_int
+        result = rename(source, target, rename_excl)
+    else:
+        raise NotImplementedError("Atomic exclusive directory rename unavailable")
+    if result != 0:
+        code = ctypes.get_errno()
+        raise OSError(code, os.strerror(code), os.fspath(out))
+
+
 @contextmanager
 def stage_report(path):
     """Publish a complete report in one rename on the destination filesystem."""
@@ -569,8 +605,10 @@ def stage_report(path):
         staging = Path(scratch) / "report"
         staging.mkdir()
         yield staging
-        fresh_destination(out)
-        staging.rename(out)
+        try:
+            publish_new(staging, out)
+        except FileExistsError as exc:
+            raise ValueError("use new folder") from exc
 
 
 def main(archive, out):

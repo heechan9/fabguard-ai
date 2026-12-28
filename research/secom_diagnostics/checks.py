@@ -136,7 +136,17 @@ class Synthetic(unittest.TestCase):
         m1, a = s.fit((x, t, y, ids), 275, 7)
         m2, b = s.fit((x2, t, y2, ids), 275, 7)
         self.assertEqual(m1, m2)
-        for (seed, p, ra), (seed2, q, rb) in zip(a, b):
+        for outputs in (a, b):
+            self.assertEqual(
+                tuple(item[0] for item in outputs), (20260822, 20260823, 20260824)
+            )
+            for _, scores, ranks in outputs:
+                self.assertEqual(scores.shape, (100,))
+                self.assertEqual(set(ranks), s.METHODS)
+                self.assertEqual(len(ranks), 46)
+                for vector in ranks.values():
+                    np.testing.assert_array_equal(np.sort(vector), np.arange(1, 101))
+        for (seed, p, ra), (seed2, q, rb) in zip(a, b, strict=True):
             self.assertTrue(
                 seed == seed2 and np.array_equal(p, q) and ra.keys() == rb.keys()
             )
@@ -227,6 +237,20 @@ class Synthetic(unittest.TestCase):
                 out.mkdir()
                 (out / "sample.csv").write_bytes(b"other")
             self.assertEqual((out / "sample.csv").read_bytes(), b"other")
+
+    def test_protect_empty_destination_at_publication(self):
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "report"
+            with (
+                self.assertRaisesRegex(ValueError, "^use new folder$"),
+                s.stage_report(out) as stage,
+            ):
+                (stage / "sample.csv").write_bytes(b"new")
+                out.mkdir()
+                original = out.stat().st_ino
+            self.assertEqual(out.stat().st_ino, original)
+            self.assertEqual(list(out.iterdir()), [])
+            self.assertEqual(list(Path(td).iterdir()), [out])
 
     def test_same_budget_but_invalid_ranks(self):
         ids = np.arange(1, 101)

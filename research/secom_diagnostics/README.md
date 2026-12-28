@@ -20,7 +20,7 @@ python -O checks.py replay /path/to/secom.zip run
 
 The standalone synthetic suite needs no dataset. Replay mode includes the synthetic suite and tests the generated evidence, including corruption, duplicate entries and changes to excluded values. The six primary CSV fingerprints are regression checks against the original computation. The summary and follow-up load verified bytes and reject partial or changed tables. A byte match alone cannot establish validity on new data.
 
-Each stage writes to a temporary directory on the same filesystem. It publishes the report only after all files have closed. An interrupted write can be retried at the same unused destination. A completed report is preserved. Choose a fresh name for a new run.
+Each stage writes to a temporary directory on the same filesystem. It publishes the report only after all files have closed. An interrupted write can be retried at the same unused destination. The final directory rename refuses even a concurrent empty destination. Linux requires support for renameat2 with RENAME_NOREPLACE. Unsupported filesystems stop the export. A completed report is preserved. Choose a fresh name for a new run.
 
 ## Why one replay
 
