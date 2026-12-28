@@ -7,6 +7,7 @@ side describes how many different positives that policy ever covered.
 
 from collections.abc import Iterable
 from dataclasses import dataclass
+from numbers import Integral
 
 
 @dataclass(frozen=True)
@@ -26,9 +27,9 @@ class Comparison:
 
 def _keys(values: Iterable[int]) -> frozenset[int]:
     keys = tuple(values)
-    if any(type(k) is not int for k in keys):
+    if any(isinstance(k, bool) or not isinstance(k, Integral) for k in keys):
         raise ValueError("expected integer case IDs")
-    result = frozenset(keys)
+    result = frozenset(int(k) for k in keys)
     if len(result) != len(keys):
         raise ValueError("duplicate case within one list")
     return result
@@ -40,6 +41,7 @@ def paired_counts(
 ) -> tuple[Comparison, ...]:
     """Return full counts followed by one row per omitted positive, in ID order.
 
+    Integral scalar IDs are normalized to Python integers. Booleans are invalid.
     Omission affects scoring in every window. Lists stay fixed with no refit
     or refill. Empty means zero scored positives, even if no positives remain.
     Budgets must match within pairs and may differ across windows. Caller is

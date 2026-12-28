@@ -3,6 +3,8 @@
 import unittest
 from itertools import combinations, product
 
+import numpy as np
+
 from research.distinct_cases import paired_counts
 
 
@@ -28,6 +30,15 @@ class DistinctCasesTest(unittest.TestCase):
         full, drop, _ = paired_counts([([3, 4], [3, 8])], [3, 4])
         self.assertEqual((full.unique_lost, full.newly_empty), (1, 0))
         self.assertEqual((drop.newly_empty, drop.proposed_unique), (1, 0))
+
+    def test_integral_arrays_normalize_without_coercing_booleans(self):
+        pairs = [(np.array([1], dtype=np.int64), np.array([2], dtype=np.uint32))]
+        full, drop = paired_counts(pairs, [np.int32(2)])
+        self.assertEqual(full.unique_gained, 1)
+        self.assertIs(type(drop.omitted), int)
+        for truth in [[np.bool_(True)], [np.int64(2), 2]]:
+            with self.assertRaises(ValueError):
+                paired_counts(pairs, truth)
 
     def test_no_positives(self):
         rows = paired_counts([([], []), ([7], [8])], [])
