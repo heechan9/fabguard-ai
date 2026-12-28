@@ -113,9 +113,59 @@ class Synthetic(unittest.TestCase):
         a[0, 0] = np.nan
         shift = s.drift(a, a)
         self.assertFalse(shift[-1])
-        _, r = s.rf_scores(a, a, np.arange(100) % 4 == 0, np.arange(100), 10, shift, 1)
+        ids = np.arange(100)
+        scores, r = s.rf_scores(a, a, ids % 4 == 0, ids, 10, shift, 1)
+        self.assertGreater(np.ptp(scores), 0)
+        self.assertEqual(
+            set(r),
+            {
+                "rf",
+                "drift",
+                "ungated_shift",
+                *(f"shuffle_sensor_{i:02}" for i in range(20)),
+            },
+        )
+        expected = s.rank(scores, ids)
+        independently_sorted = sorted(range(100), key=lambda j: (-scores[j], j))
+        np.testing.assert_array_equal(np.argsort(expected), independently_sorted)
         for v in r.values():
-            self.assertTrue(np.array_equal(v, r["rf"]))
+            np.testing.assert_array_equal(v, expected)
+
+    def test_conditional_cluster_stability(self):
+        # The gate resamples failure rows in one fixed historical coordinate system.
+        gen = np.random.default_rng(947)
+        x = pd.DataFrame(gen.normal(size=(200, 8)))
+        x.iloc[::7, 2] = np.nan
+        y = np.arange(200) % 4 == 0
+        test = pd.DataFrame(gen.normal(size=(100, 8)))
+        seed = 925
+        z, truth, _ = s.expert_inputs(x, y, test)
+        historical = z[truth]
+        self.assertEqual(len(historical), 50)
+        real_fit = s.KMeans.fit
+        inputs = []
+
+        def capture(estimator, data, *args, **kwargs):
+            inputs.append(data.copy())
+            return real_fit(estimator, data, *args, **kwargs)
+
+        with patch.object(s.KMeans, "fit", capture):
+            _, details = s.experts(x, y, test, np.arange(100), seed)
+        self.assertEqual(len(inputs), 11)
+        np.testing.assert_array_equal(inputs[0], historical)
+        baseline = s.KMeans(n_clusters=2, n_init=10, random_state=seed).fit_predict(
+            historical
+        )
+        draws = np.random.default_rng(seed + 1)
+        agreement = []
+        for i, observed in enumerate(inputs[1:]):
+            idx = np.sort(draws.choice(50, 40, replace=False))
+            np.testing.assert_array_equal(observed, historical[idx])
+            labels = s.KMeans(
+                n_clusters=2, n_init=10, random_state=seed + i + 2
+            ).fit_predict(historical[idx])
+            agreement.append(s.adjusted_rand_score(baseline[idx], labels))
+        self.assertAlmostEqual(details["ari"], float(np.median(agreement)))
 
     def test_no_alarm_placebos_match_applied_count(self):
         a = np.random.default_rng(432).normal(size=(100, 10))
