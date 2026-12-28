@@ -1,7 +1,9 @@
 import os
 import tempfile
 import unittest
+from hashlib import sha256
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import numpy as np
@@ -170,15 +172,22 @@ class Audit(unittest.TestCase):
         self.assertEqual((models, rows), ([], []))
 
     def test_input_integrity(self):
-        from tempfile import TemporaryDirectory
-
-        from research.secom_rolling.experiment import OFFICIAL_HASHES, snapshot
-
-        with TemporaryDirectory() as tmp:
-            for f in OFFICIAL_HASHES:
-                (Path(tmp) / f).write_bytes(b"wrong input")
-            with self.assertRaisesRegex(ValueError, "source"):
-                snapshot(Path(tmp))
+        names = {"secom.data", "secom.names", "secom_labels.data"}
+        self.assertEqual(set(experiment.OFFICIAL_HASHES), names)
+        digests = {name: sha256(name.encode()).hexdigest() for name in names}
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.object(experiment, "OFFICIAL_HASHES", digests),
+        ):
+            for bad in sorted(names):
+                for name in names:
+                    (Path(tmp) / name).write_bytes(
+                        b"wrong" if name == bad else name.encode()
+                    )
+                with self.subTest(bad=bad):
+                    with self.assertRaises(ValueError) as error:
+                        experiment.snapshot(Path(tmp))
+                    self.assertEqual(str(error.exception), "source " + bad)
 
     def test_masks(self):
         from research.secom_rolling.experiment import perturb
@@ -214,7 +223,7 @@ class Audit(unittest.TestCase):
                 os.environ["WORKERS"] = raw
                 with self.assertRaisesRegex(ValueError, "WORKERS"):
                     replay.worker_count()
-            for raw, wanted in (("1", 1), ("100", 27)):
+            for raw, wanted in (("1", 1), ("2", 2), ("3", 3), ("4", 3), ("100", 3)):
                 os.environ["WORKERS"] = raw
                 self.assertEqual(replay.worker_count(), wanted)
 
@@ -241,11 +250,32 @@ class Audit(unittest.TestCase):
             self.assertEqual(list(path.parent.iterdir()), [path])
 
     def test_environment_drift(self):
-        with (
-            patch.object(verify.pd, "__version__", "other"),
-            self.assertRaisesRegex(RuntimeError, "reference environment"),
-        ):
-            verify.check_environment()
+        pinned = {
+            "os": "linux",
+            "python": "3.12.16",
+            "numpy": "2.3.5",
+            "pandas": "2.2.3",
+            "sklearn": "1.8.0",
+        }
+
+        def check(os, python, numpy, pandas, sklearn):
+            with patch.multiple(
+                verify,
+                sys=SimpleNamespace(platform=os),
+                platform=SimpleNamespace(python_version=lambda: python),
+                np=SimpleNamespace(__version__=numpy),
+                pd=SimpleNamespace(__version__=pandas),
+                sklearn=SimpleNamespace(__version__=sklearn),
+            ):
+                verify.check_environment()
+
+        check(**pinned)
+        for key in pinned:
+            with (
+                self.subTest(key=key),
+                self.assertRaisesRegex(RuntimeError, "reference environment"),
+            ):
+                check(**{**pinned, key: "other"})
 
     def test_read_limits(self):
         with tempfile.TemporaryDirectory() as folder:

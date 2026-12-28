@@ -26,7 +26,7 @@ Cells report mean failures found over the three partitions or seeds. The order c
 
 Use a fresh output directory outside the repository. Place secom.data, secom.names and secom_labels.data in the input directory. Use regular files without symlinks. The read limits are 8 MiB per input and 1 MiB per verification CSV. The loader checks the three digests in src/fabguard/config.py against a private copy. Reference environment was Linux, Python 3.12.16, NumPy 2.3.5, pandas 2.2.3 and scikit-learn 1.8.0. The snapshot test checks these versions before comparing bytes. The five other evidence tests can run independently of the version check. Use the same environment to generate and verify tables. No new dependencies are required.
 
-Only `replay.py` reads `WORKERS`. It defaults to three workers, requires a positive integer and caps the pool at 27 tasks. `allocation.py` uses two workers, `sequential.py` uses three, and `fallback.py` runs serially.
+Only `replay.py` reads `WORKERS`. It defaults to three workers, requires a positive integer and caps the pool at three workers to limit simultaneous forest and mask allocations. Use `WORKERS=1` for this step on memory-constrained systems. `allocation.py` uses two workers, `sequential.py` uses three, and `fallback.py` runs serially.
 
 Each table is completed in a temporary directory and published with a hard link on the same filesystem. Existing tables cause an error. Use a separate empty directory for each run and verify after all four commands finish. Publication is atomic per CSV only.
 

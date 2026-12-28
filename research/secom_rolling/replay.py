@@ -18,7 +18,7 @@ def worker_count():
     except ValueError as exc:
         raise ValueError(error) from exc
     require(count > 0, error)
-    return min(count, 27)  # Nine blocks times three delays.
+    return min(count, 3)  # Each process holds its own mask batches and forest.
 
 
 def choose(s, ids, u=None):
