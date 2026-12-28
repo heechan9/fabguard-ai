@@ -1,0 +1,191 @@
+import unittest
+
+import numpy as np
+import pandas as pd
+
+from research.secom_rolling.allocation import reallocate
+from research.secom_rolling.fallback import score
+from research.secom_rolling.replay import (
+    ExperimentConfig,
+    available,
+    build_pipeline,
+    candidates,
+    choose,
+    delta,
+    trainable,
+    transform,
+)
+
+
+class Audit(unittest.TestCase):
+    def test_gate(self):
+        self.assertFalse(trainable([1] * 99))
+        self.assertFalse(trainable([0, 1] + [1] * 97))
+        self.assertFalse(trainable([1] * 100))
+        self.assertTrue(trainable([0, 1] * 50))
+        t = pd.Timestamp("2025-01-31")
+        a = pd.Series([t - pd.Timedelta(days=i) for i in (31, 30, 29, 0, -1)])
+        self.assertEqual(
+            available(a, t, 30).tolist(), [True, False, False, False, False]
+        )
+
+    def test_ranks(self):
+        s = np.ones(100)
+        ids = np.arange(100)[::-1]
+        u = np.zeros(100)
+        self.assertEqual(choose(s, ids, u).tolist(), list(range(99, 89, -1)))
+        u[80] = 1
+        u[79] = 2
+        self.assertEqual(choose(s, ids, u)[-1], 80)
+        with self.assertRaises(ValueError):
+            choose(s, np.ones(100))
+        with self.assertRaises(ValueError):
+            choose(s, ids, s * np.nan)
+        with self.assertRaises(ValueError):
+            choose(s * np.inf, ids)
+
+    def test_switch(self):
+        y = np.r_[np.ones(10), np.zeros(90)]
+        self.assertEqual(delta(y, range(10), range(1, 11)), (9, 0, 1, 1))
+
+    def test_frozen_pairs(self):
+        for j in range(50):
+            s = np.random.default_rng(j).integers(0, 100, 200)
+            base, new = reallocate(s, np.arange(200))
+            self.assertTrue(8 <= sum(int(i < 100) for i in new) <= 12)
+            self.assertLessEqual(len(base - new), 2)
+            opt = max(
+                sum(sorted(s[:100], reverse=True)[:n])
+                + sum(sorted(s[100:], reverse=True)[: 20 - n])
+                for n in range(8, 13)
+            )
+            self.assertEqual(s[list(new)].sum(), opt)
+
+    def test_flag(self):
+        cfg = ExperimentConfig()
+        tr = pd.DataFrame(
+            {"x": np.arange(100, dtype=float), "y": np.arange(100, dtype=float) ** 2}
+        )
+        for missing in (False, True):
+            if missing:
+                tr.loc[0, "x"] = np.nan
+            m = build_pipeline(candidates(cfg)[0], cfg).fit(tr, np.arange(100) % 2)
+            test = pd.concat([tr, tr], ignore_index=True)
+            test.iloc[:100, 0] = np.nan
+            a, n = transform(m, test)
+            self.assertEqual(n.tolist(), [int(missing), 0])
+            self.assertEqual(int((a[:200] != a[200:]).sum()), 100 if missing else 0)
+            self.assertTrue(np.all(a[:100, 0] == tr.x.median()))
+
+    def test_fallback(self):
+        train = pd.DataFrame(np.arange(100)[:, None] + np.arange(25))
+        test = train.iloc[:2].copy()
+        test.iloc[1] = 10000
+        s, _ = score(train, test)
+        self.assertGreater(s[1], s[0])
+        self.assertAlmostEqual(s[0], 1)
+
+    def test_causality(self):
+        from research.secom_rolling.experiment import available
+        from research.secom_rolling.sequential import sequential
+
+        ids = np.arange(200)
+        s = np.linspace(1, 0, 200)
+        first = sequential(s[:100], ids[:100])
+        s[100:] = np.inf
+        self.assertEqual(sequential(s[:100], ids[:100]), first)
+        self.assertEqual(len(first), 12)
+        s[8:100] = 0.1
+        self.assertEqual(len(sequential(s[:100], ids[:100])), 8)
+        t = pd.Timestamp("2026-12-28")
+        self.assertEqual(
+            available(
+                pd.Series([t - pd.Timedelta(days=7), t - pd.Timedelta(days=8)]), t, 7
+            ).tolist(),
+            [False, True],
+        )
+
+    def test_start_excludes_labels_and_future_scores(self):
+        """Exercise the actual runner, including both fit cutoffs, without SECOM."""
+        from unittest.mock import patch
+
+        from research.secom_rolling import sequential as seq
+
+        data = pd.DataFrame(
+            {
+                "timestamp": pd.date_range("2020-01-01", periods=475, freq="D"),
+                "label": np.arange(475) % 2,
+                "sample_id": np.arange(475),
+                "feature_000": np.arange(475),
+            }
+        )
+        seen = []
+
+        class Probe:
+            def set_params(self, **kwargs):
+                return self
+
+            def fit(self, x, y):
+                seen.append((list(x.index), list(y.index)))
+                return self
+
+            def predict_proba(self, x):
+                p = x.feature_000.to_numpy() / 1000
+                return np.column_stack((1 - p, p))
+
+        with (
+            patch.object(seq, "snapshot", return_value=data),
+            patch.object(seq, "build_pipeline", side_effect=lambda *_: Probe()),
+        ):
+            result = seq.run_pair((None, 275, 7, 0))
+            data.loc[375:, "feature_000"] = 0
+            data.loc[375:, "label"] = 1
+            altered = seq.run_pair((None, 275, 7, 0))
+        self.assertEqual(
+            seen, [(list(range(n)), list(range(n))) for n in (268, 368, 268, 368)]
+        )
+        self.assertEqual(result[6:8], altered[6:8])
+        self.assertEqual(result[6], 12)
+        self.assertNotEqual(result[8], altered[8])
+
+    def test_run_with_early_hold(self):
+        from unittest.mock import patch
+
+        from research.secom_rolling import replay
+
+        frame = pd.DataFrame(
+            {
+                "timestamp": pd.date_range("2020-01-01", periods=375, freq="h"),
+                "label": np.arange(375) % 2,
+                "sample_id": np.arange(375),
+            }
+        )
+        with patch.object(replay, "snapshot", return_value=frame):
+            info, models, rows = replay.task((None, 275, 30))
+        self.assertEqual(info, ("early", 275, 30, 0, 0, 50, 0))
+        self.assertEqual((models, rows), ([], []))
+
+    def test_input_integrity(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        from research.secom_rolling.experiment import OFFICIAL_HASHES, snapshot
+
+        with TemporaryDirectory() as tmp:
+            for f in OFFICIAL_HASHES:
+                (Path(tmp) / f).write_bytes(b"wrong input")
+            with self.assertRaisesRegex(ValueError, "source"):
+                snapshot(Path(tmp))
+
+    def test_masks(self):
+        from research.secom_rolling.experiment import perturb
+
+        z = pd.DataFrame(np.ones((100, 590)))
+        masks = list(perturb(z, 275))
+        self.assertEqual(len(masks), 41)
+        self.assertTrue(z.notna().all().all())
+        self.assertEqual(len({(key, num) for key, num, _ in masks}), 41)
+        for kind, _, m in masks[1:]:
+            self.assertEqual(m.isna().to_numpy().sum(), 3000)
+            if kind == "block":
+                self.assertEqual(m.isna().all().sum(), 30)

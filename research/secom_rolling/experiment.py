@@ -1,0 +1,47 @@
+"""Paired development replay. No scoring of the 392-row final split."""
+
+import tempfile
+from hashlib import sha256
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from fabguard.config import OFFICIAL_HASHES
+from fabguard.data import load_secom, time_holdout
+
+
+def require(c, msg):
+    if not c:
+        raise ValueError(msg)
+
+
+def snapshot(folder):
+    with tempfile.TemporaryDirectory() as tmp:
+        for name, digest in OFFICIAL_HASHES.items():
+            blob = (folder / name).read_bytes()
+            require(sha256(blob).hexdigest() == digest, "source " + name)
+            (Path(tmp) / name).write_bytes(blob)
+        dev, _ = time_holdout(load_secom(Path(tmp)))
+    require(len(dev) == 1175, "split")
+    return dev
+
+
+def perturb(z, i):
+    yield "clean", -1, z
+    for j in range(20):
+        start = min(30 * j, 560)
+        mask = np.zeros((100, 590), bool)
+        mask[:, start : start + 30] = True
+        yield "block", j, z.mask(mask)
+        mask[:] = False
+        mask.flat[
+            np.random.default_rng(20261228 + i + j * 10000).choice(
+                mask.size, 3000, replace=False
+            )
+        ] = True
+        yield "scatter", j, z.mask(mask)
+
+
+def available(ts, start, delay):
+    return ts + pd.to_timedelta(delay, unit="D") < start
