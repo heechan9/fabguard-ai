@@ -1,0 +1,129 @@
+"""Offline selection and recovery checks for one invented inspection panel.
+
+The caller freezes a ranking and its coordinate transform before selection.
+For a recovery trial, give only the masked tuple to the estimator. Keep the
+original readings in the evaluator. Indices are zero based throughout.
+"""
+
+from collections.abc import Iterable
+from dataclasses import dataclass
+from math import dist, fsum, isfinite
+from numbers import Integral, Real
+
+
+def _index(value: int) -> int:
+    if isinstance(value, bool) or not isinstance(value, Integral):
+        raise ValueError("expected an integer")
+    return int(value)
+
+
+def _number(value: float) -> float:
+    if isinstance(value, bool) or not isinstance(value, Real):
+        raise ValueError("expected a real number")
+    try:
+        result = float(value)
+    except OverflowError as error:
+        raise ValueError("outside floating point range") from error
+    if not isfinite(result):
+        raise ValueError("nonfinite reading")
+    return result
+
+
+def select_panel(
+    ranked: Iterable[tuple[int, Iterable[float]]], *, keep: int
+) -> tuple[int, ...]:
+    """Keep the prefix and add one candidate farthest from its nearest anchor.
+
+    Input order defines priority and breaks distance ties. Supply only the
+    eligible pool for a single decision, using a common feature space.
+    """
+    prefix = _index(keep)
+    keys = []
+    features = []
+    for key, row in ranked:
+        point = tuple(_number(x) for x in row)
+        if not point or (features and len(point) != len(features[0])):
+            raise ValueError("inconsistent or empty coordinates")
+        keys.append(_index(key))
+        features.append(point)
+    if not 0 < prefix < len(keys):
+        raise ValueError("need anchors and at least one candidate")
+    if len(set(keys)) != len(keys):
+        raise ValueError("repeated identifier")
+
+    anchors = features[:prefix]
+
+    def distance_to_panel(i: int) -> float:
+        nearest = min(dist(features[i], anchor) for anchor in anchors)
+        if not isfinite(nearest):
+            raise ValueError("rescale coordinates before comparing")
+        return nearest
+
+    extra = max(range(prefix, len(keys)), key=distance_to_panel)
+    return (*keys[:prefix], keys[extra])
+
+
+@dataclass(frozen=True)
+class Recovery:
+    count: int
+    mean_fraction: float
+    worst_fraction: float
+
+
+def _window(length: int, start: int, stop: int) -> range:
+    """Require a nonempty interior interval with both boundary indices."""
+    first, last = _index(start), _index(stop)
+    if not 0 < first < last < length:
+        raise ValueError("expected an interior interval [start, stop)")
+    return range(first, last)
+
+
+def mask_panel(
+    row: Iterable[float | None], *, start: int, stop: int
+) -> tuple[float | None, ...]:
+    """Hide an interval, preserving genuine gaps. Require adjacent anchors."""
+    values = tuple(row)
+    gap = _window(len(values), start, stop)
+    if values[gap.start - 1] is None or values[gap.stop] is None:
+        raise ValueError("missing boundary observation")
+    return tuple(
+        None if i in gap or x is None else _number(x)
+        for i, x in enumerate(values)
+    )
+
+
+def score_panel(
+    original: Iterable[float | None],
+    estimates: Iterable[float],
+    *,
+    start: int,
+    stop: int,
+) -> Recovery:
+    """Score one estimate per hidden position, skipping absent reference data.
+
+    Error is a fraction of the visible range. No targets or a flat visible
+    range makes the trial unscorable. All supplied estimates must be finite.
+    """
+    reference = tuple(original)
+    visible = mask_panel(reference, start=start, stop=stop)
+    observed = [x for x in visible if x is not None]
+    scale = max(observed) - min(observed)
+    if not isfinite(scale) or scale <= 0:
+        raise ValueError("undefined observed range")
+
+    errors = []
+    gap = _window(len(reference), start, stop)
+    for i, estimate in zip(gap, estimates, strict=True):
+        prediction = _number(estimate)
+        y = reference[i]
+        if y is not None:
+            error = abs(_number(y) - prediction) / scale
+            if not isfinite(error):
+                raise ValueError("nonfinite scaled error")
+            errors.append(error)
+    if not errors:
+        raise ValueError("no observed targets")
+    count = len(errors)
+    peak = max(errors)
+    mean = 0.0 if peak == 0 else peak * (fsum(x / peak for x in errors) / count)
+    return Recovery(count, mean, peak)
