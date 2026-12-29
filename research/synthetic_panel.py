@@ -7,6 +7,7 @@ original readings in the evaluator. Indices are zero based throughout.
 
 from collections.abc import Iterable
 from dataclasses import dataclass
+from fractions import Fraction
 from math import dist, fsum, isfinite
 from numbers import Integral, Real
 
@@ -101,8 +102,8 @@ def score_panel(
 ) -> Recovery:
     """Score one estimate per hidden position, skipping absent reference data.
 
-    Error is a fraction of the visible range. No targets or a flat visible
-    range makes the trial unscorable. All supplied estimates must be finite.
+    Error is a fraction of the visible range. Scoring requires known targets
+    and a positive finite float range. All supplied estimates must be finite.
     """
     reference = tuple(original)
     visible = mask_panel(reference, start=start, stop=stop)
@@ -111,16 +112,16 @@ def score_panel(
     if not isfinite(scale) or scale <= 0:
         raise ValueError("undefined observed range")
 
+    divisor = Fraction(scale)
     errors = []
     gap = _window(len(reference), start, stop)
     for i, estimate in zip(gap, estimates, strict=True):
         prediction = _number(estimate)
         y = reference[i]
         if y is not None:
-            error = abs(_number(y) - prediction) / scale
-            if not isfinite(error):
-                raise ValueError("nonfinite scaled error")
-            errors.append(error)
+            # Exact subtraction avoids overflow before division by a large scale.
+            difference = abs(Fraction(_number(y)) - Fraction(prediction))
+            errors.append(_number(difference / divisor))
     if not errors:
         raise ValueError("no observed targets")
     count = len(errors)

@@ -1,4 +1,12 @@
-"""Invented panels only. Run with python -m unittest discover -s tests."""
+"""Invented panels only. CPython 3.12.16, standard library. No randomness.
+
+    python -m unittest discover -s tests -p test_synthetic_panel.py -v
+    python -O -m unittest discover -s tests -p test_synthetic_panel.py -v
+
+Fixture SHA-256 for the full test source starting at "import sys" on its
+own line through the final newline, UTF-8 with LF line endings:
+df5185365b6f8d976ba32c0676bbe0debffcea760b81203be2e083695c6f2628
+"""
 import sys
 import unittest
 from itertools import product
@@ -65,6 +73,12 @@ class TestRecovery(unittest.TestCase):
         for left, right in ((0, 1), (1, 3), (1, 1), (True, 2), (1, 2.0)):
             with self.assertRaises(ValueError):
                 mask_panel([0, 1, 3], start=left, stop=right)
+
+    def test_opposite_extremes_have_finite_scaled_error(self):
+        for sign in (-1, 1):
+            top = sign * 1e308
+            result = score_panel([top, top, 0], [-top], start=1, stop=2)
+            self.assertEqual(result, Recovery(1, 2, 2))
 
     def test_repeated_finite_extreme(self):
         top = sys.float_info.max
