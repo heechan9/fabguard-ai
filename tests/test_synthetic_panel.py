@@ -5,7 +5,7 @@
 
 Fixture SHA-256 for the full test source starting at "import sys" on its
 own line through the final newline, UTF-8 with LF line endings:
-080e9c3f9a2252e202fa469ce6346a439ae41c26a0f5b2a24f20d7ca0015e536
+7238dfc8e74035acdf8d55c7cc737d91bccf61982e506154111d57d170a6b37f
 """
 import sys
 import unittest
@@ -56,6 +56,19 @@ class TestSelection(unittest.TestCase):
 
 
 class TestRecovery(unittest.TestCase):
+    def test_summary_requires_consistent_values(self):
+        for args in (
+            (False, 0, 0), (1.0, 0, 0), (0, 0, 0), (-1, 0, 0),
+            (1, float("nan"), 1), (2, 0, float("inf")), (3, -1, 1),
+            (2, 1, -1), (1, 2, 1), (2, 0.1, 1), (1, 0.5, 1),
+            (2, 0, 5e-324), (1, True, 1),
+        ):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                Recovery(*args)
+        self.assertEqual(Recovery(3, 1 / 3, 1), Recovery(3, Fraction(1, 3), 1))
+        self.assertEqual(Recovery(1, 0, 0).mean_fraction, 0)
+        self.assertEqual(Recovery(2, 5e-324, 5e-324).worst_fraction, 5e-324)
+
     def test_hidden_truth_does_not_set_scale(self):
         row = [2, 4, 100, None, 6, 12]
         masked = mask_panel(row, start=2, stop=4)

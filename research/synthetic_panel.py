@@ -76,6 +76,19 @@ class Recovery:
     mean_fraction: float
     worst_fraction: float
 
+    def __post_init__(self) -> None:
+        count = _index(self.count)
+        mean = _number(self.mean_fraction)
+        peak = _number(self.worst_fraction)
+        if count < 1 or not 0 <= mean <= peak:
+            raise ValueError("invalid recovery summary")
+        # Use the same binary64 rounding as the scorer for the lowest possible mean.
+        if (peak > 0 and mean == 0) or mean < float(Fraction(peak) / count):
+            raise ValueError("mean inconsistent with count and maximum")
+        object.__setattr__(self, "count", count)
+        object.__setattr__(self, "mean_fraction", mean)
+        object.__setattr__(self, "worst_fraction", peak)
+
 
 def _window(length: int, start: int, stop: int) -> range:
     """Require a nonempty interior interval with both boundary indices."""
