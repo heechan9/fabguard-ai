@@ -13,9 +13,11 @@ from research.virtual_fab_checks import (
     Counts,
     DelayFlags,
     Flow,
+    LedgerEntry,
     Limits,
     PlannedLot,
     Point,
+    PointKey,
     Visit,
     check_point,
     compare_flows,
@@ -157,13 +159,34 @@ class TestPoints(unittest.TestCase):
     def setUp(self):
         ids = ("run", "lot", "second", "coat", "spin", "green")
         self.visit = Visit(*ids, 40, 50, 53)
-        self.point = Point(*ids, "wafer", "edge", "nm", 45, 55, True, True)
+        key = PointKey(*ids, "wafer", "edge")
+        self.entry = LedgerEntry(key, "nm", 54)
+        self.point = Point(key, "nm", 45, 55, True, True)
 
-    def check(self, *samples, ledger=54, now=55):
+    def check(self, *samples, ledger=None, now=55):
         return check_point(
             self.visit, list(samples), wafer="wafer", site="edge", unit="nm",
-            ledger_received=ledger, as_of=now,
+            ledger=[self.entry] if ledger is None else ledger, as_of=now,
         )
+
+    def test_ledger_must_prove_the_expected_link(self):
+        for field in ("run", "lot", "visit", "tool", "step", "recipe", "wafer", "site"):
+            other = replace(self.entry.key, **{field: "other"})
+            wrong = replace(self.entry, key=other)
+            self.assertEqual(self.check(self.point, ledger=[wrong]), "hold_ledger")
+            self.assertEqual(
+                self.check(replace(self.point, key=other), ledger=[wrong]), "hold_ledger"
+            )
+        wrong_unit = replace(self.entry, unit="um")
+        self.assertEqual(self.check(self.point, ledger=[wrong_unit]), "hold_ledger")
+
+    def test_exactly_one_dated_visible_ledger_entry(self):
+        late = replace(self.entry, received=56)
+        for rows in ([], [self.entry, self.entry], [self.entry, replace(late, received=None)]):
+            self.assertEqual(self.check(self.point, ledger=rows), "hold_ledger")
+        rows = [self.entry, late]
+        self.assertEqual(self.check(self.point, ledger=rows), "linked_for_review")
+        self.assertEqual(self.check(self.point, ledger=rows, now=56), "hold_ledger")
 
     def test_late_duplicate_does_not_change_past_decision(self):
         late = replace(self.point, received=56)
@@ -174,7 +197,8 @@ class TestPoints(unittest.TestCase):
     def test_visit_ledger_and_point_have_separate_clocks(self):
         self.assertEqual(self.check(self.point, now=52), "hold_visit")
         for unavailable in (None, 56):
-            self.assertEqual(self.check(self.point, ledger=unavailable), "hold_ledger")
+            entries = [replace(self.entry, received=unavailable)]
+            self.assertEqual(self.check(self.point, ledger=entries), "hold_ledger")
         self.assertEqual(self.check(replace(self.point, received=56)), "hold_missing")
         self.assertEqual(self.check(), "hold_missing")
 
@@ -186,7 +210,8 @@ class TestPoints(unittest.TestCase):
 
     def test_wrong_revisit_tool_wafer_or_site_is_held(self):
         for key in ("run", "lot", "visit", "tool", "step", "recipe", "wafer", "site"):
-            self.assertEqual(self.check(replace(self.point, **{key: "other"})), "hold_identity")
+            wrong = replace(self.point.key, **{key: "other"})
+            self.assertEqual(self.check(replace(self.point, key=wrong)), "hold_identity")
         self.assertEqual(self.check(replace(self.point, unit="um")), "hold_unit")
 
     def test_measurement_window_and_receipt_order(self):
@@ -202,3 +227,28 @@ class TestPoints(unittest.TestCase):
                 self.assertEqual(self.check(replace(self.point, **{key: value})), "hold_status")
         with self.assertRaises(ValueError):
             self.check(replace(self.point, received=True))
+
+
+class TestSyntheticSnapshot(unittest.TestCase):
+    def test_delay_is_observable_before_shipping_or_measurement_receipt(self):
+        ids = ("trial", "x", "v", "tool", "step", "recipe")
+        visit = Visit(*ids, 20, 31, 32)
+        limits = Limits("tool", "step", "recipe", 1, 13, 10)
+        item = PlannedLot(visit.lot, 2, "work-x")
+        key = PointKey(*ids, "w", "center")
+        cutoff = 32
+        self.assertEqual(
+            delay_flags(visit, limits, as_of=cutoff, uninterrupted=True),
+            DelayFlags(False, True),
+        )
+        flows = compare_flows(
+            [item], [Flow(item, 5, 30)], [Flow(item, 7, None)], horizon=cutoff
+        )
+        self.assertEqual(flows.candidate.in_process, 1)
+        self.assertIsNone(flows.from_schedule)
+        status = check_point(
+            visit, [Point(key, "nm", 28, 33, True, True)],
+            wafer="w", site="center", unit="nm",
+            ledger=[LedgerEntry(key, "nm", 15)], as_of=cutoff,
+        )
+        self.assertEqual(status, "hold_missing")

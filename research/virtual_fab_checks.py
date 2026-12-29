@@ -1,7 +1,9 @@
-"""Offline checks for synthetic fab visits, paired flows and in-process samples.
+"""Audit a synthetic fab snapshot at a shared observation cutoff.
 
-Use one exact integer clock throughout a study. No file I/O, fitting, process
-control, model admission or product decisions. All IDs are opaque strings.
+Use one exact integer clock for processing, paired flow and metrology. A
+received delay flag does not imply the lot shipped or a sample was available.
+See TestSyntheticSnapshot for the combined fixture. No file I/O, fitting,
+process control, model admission or product decisions. IDs are opaque strings.
 """
 
 from dataclasses import dataclass
@@ -196,8 +198,8 @@ def compare_flows(
 
 
 @dataclass(frozen=True)
-class Point:
-    """One synthetic in-process reading with its own provenance."""
+class PointKey:
+    """Expected identity, independently checked on the ledger and the sample."""
 
     run: str
     lot: str
@@ -207,6 +209,24 @@ class Point:
     recipe: str
     wafer: str
     site: str
+
+    def __post_init__(self):
+        _ids(self.run, self.lot, self.visit, self.tool, self.step, self.recipe)
+        _ids(self.wafer, self.site)
+
+
+@dataclass(frozen=True)
+class LedgerEntry:
+    key: PointKey
+    unit: str
+    received: int | None
+
+
+@dataclass(frozen=True)
+class Point:
+    """One synthetic in-process reading with its own provenance."""
+
+    key: PointKey
     unit: str
     measured: int
     received: int | None
@@ -221,26 +241,39 @@ def check_point(
     wafer: str,
     site: str,
     unit: str,
-    ledger_received: int | None,
+    ledger: list[LedgerEntry],
     as_of: int,
 ) -> str:
     """Check a single expected point against an as-of ledger and observation.
 
-    The caller supplies one point's candidate records, including duplicates,
-    and status flags known at cutoff. An undated candidate blocks the join.
-    A linked point still requires separate measurement and quality review.
+    Supply one expected point's ledger candidates and samples, including
+    duplicates, and status flags known at cutoff. Each side needs exactly
+    one visible record. Undated candidates block the join. A link still
+    requires separate measurement and quality review.
     """
     _ids(wafer, site, unit)
     _ticks(as_of)
     if visit.received is None or visit.received > as_of:
         return "hold_visit"
-    if ledger_received is None:
-        return "hold_ledger"
-    _ticks(ledger_received)
-    if ledger_received > as_of:
+    expected = PointKey(
+        visit.run, visit.lot, visit.visit, visit.tool, visit.step, visit.recipe, wafer, site
+    )
+    matched = False
+    for entry in ledger:
+        if type(entry) is not LedgerEntry or entry.received is None:
+            return "hold_ledger"
+        _ticks(entry.received)
+        if entry.received > as_of:
+            continue
+        if matched or entry.key != expected or entry.unit != unit:
+            return "hold_ledger"
+        matched = True
+    if not matched:
         return "hold_ledger"
     visible = []
     for point in samples:
+        if type(point) is not Point:
+            raise ValueError("expected a point record")
         if point.received is None:
             return "hold_undated"
         _ticks(point.received)
@@ -251,10 +284,7 @@ def check_point(
     if len(visible) != 1:
         return "hold_ambiguous"
     p = visible[0]
-    _ids(p.run, p.lot, p.visit, p.tool, p.step, p.recipe, p.wafer, p.site, p.unit)
-    if (p.run, p.lot, p.visit, p.tool, p.step, p.recipe, p.wafer, p.site) != (
-        visit.run, visit.lot, visit.visit, visit.tool, visit.step, visit.recipe, wafer, site
-    ):
+    if p.key != expected:
         return "hold_identity"
     if p.unit != unit:
         return "hold_unit"
