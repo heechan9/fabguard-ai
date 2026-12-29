@@ -83,6 +83,11 @@ class TestSyntheticHoldout(unittest.TestCase):
                         baseline=iter(left), candidate=iter(right), budget=budget,
                     )
                     changes = [v * (int(k in right) - int(k in left)) for k, v in zip(keys, labels)]
+                    expected = dict(zip(keys, labels))
+                    self.assertEqual(got.baseline_hits, sum(expected[k] for k in left))
+                    self.assertEqual(got.candidate_hits, sum(expected[k] for k in right))
+                    self.assertEqual(got.budget, budget)
+                    self.assertEqual(got.shared_selections, sum(k in right for k in left))
                     self.assertEqual(got.gained, changes.count(1))
                     self.assertEqual(got.lost, changes.count(-1))
                     self.assertEqual(got.candidate_hits - got.baseline_hits, sum(changes))
