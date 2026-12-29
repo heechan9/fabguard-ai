@@ -5,16 +5,17 @@
 
 SHA-256 of the test body starting at the first import through the final LF
 (UTF-8, CRLF normalized to LF):
-31395b7176226580422a061df07de55c291b5411171390faae8f9a85ca1bfed1
+764b5accc1599b09deef90fd008b6d13b99fa8e90248099ad28c285c152db2af
 """
 import sys
 import unittest
+from dataclasses import replace
 from fractions import Fraction
 from hashlib import sha256
 from itertools import permutations
 from pathlib import Path
 
-from research.paired_sources import compare_sources
+from research.paired_sources import Pair, compare_sources
 
 
 class TestPairedSources(unittest.TestCase):
@@ -24,58 +25,69 @@ class TestPairedSources(unittest.TestCase):
         self.assertTrue(marker)
         self.assertEqual(sha256(marker[1:] + rest).hexdigest(), head.splitlines()[-2].decode("ascii"))
 
+    def test_keyword_binding_and_sign(self):
+        with self.assertRaises(TypeError):
+            Pair("a", "one", "r", "f", 2, 0)
+        with self.assertRaisesRegex(ValueError, "named Pair"):
+            compare_sources([("a", "one", "r", "f", 2, 0)])
+        row = Pair(candidate=0, baseline=2, group="one", case="r", fingerprint="f", source="a")
+        self.assertEqual(compare_sources([row]), {"case": -2, "group": -2, "source": -2})
+        opposite = replace(row, candidate=2, baseline=0)
+        self.assertEqual(compare_sources([opposite]), {"case": 2, "group": 2, "source": 2})
+
     def test_weighting_reversal_for_unequal_replication(self):
-        # The first group has more repeats. The first source has more groups.
         rows = [
-            ("west", "oak", "aa", "u", 6, 2),
-            ("west", "oak", "bb", "v", 5, 1),
-            ("west", "elm", "cc", "w", 1, 2),
-            ("east", "ash", "dd", "x", 1, 6),
+            Pair(source="west", group="oak", case="aa", fingerprint="u", baseline=6, candidate=2),
+            Pair(source="west", group="oak", case="bb", fingerprint="v", baseline=5, candidate=1),
+            Pair(source="west", group="elm", case="cc", fingerprint="w", baseline=1, candidate=2),
+            Pair(source="east", group="ash", case="dd", fingerprint="x", baseline=1, candidate=6),
         ]
         expected = {"case": Fraction(-1, 2), "group": Fraction(2, 3), "source": Fraction(7, 4)}
         for order in permutations(rows):
             self.assertEqual(compare_sources(iter(order)), expected)
 
+    def setUp(self):
+        self.base = Pair(source="a", group="one", case="r", fingerprint="f", baseline=1, candidate=1)
+
     def test_case_and_input_aliases_are_global(self):
-        base = ("a", "one", "r", "f", 1, 1)
-        for other in (
-            base, ("b", "two", "r", "g", 1, 2), ("b", "two", "s", "f", 2, 1)
-        ):
+        fresh = replace(self.base, source="b", group="two", case="s", fingerprint="g")
+        for other in (self.base, replace(fresh, case="r"), replace(fresh, fingerprint="f")):
             with self.assertRaisesRegex(ValueError, "repeated"):
-                compare_sources([base, other])
+                compare_sources([self.base, other])
 
     def test_group_cannot_cross_sources(self):
+        other = replace(self.base, source="b", case="s", fingerprint="g")
         with self.assertRaisesRegex(ValueError, "multiple sources"):
-            compare_sources([("a", "one", "r", "f", 1, 1), ("b", "one", "s", "g", 0, 1)])
+            compare_sources([self.base, other])
 
     def test_invalid_token_in_every_position(self):
-        for index in range(4):
+        for field in ("source", "group", "case", "fingerprint"):
             for bad in ("", " ", " x", "x\n", None, False, "a/b", "."):
-                row = ["a", "one", "r", "f", 1, 1]
-                row[index] = bad
                 with self.assertRaisesRegex(ValueError, "identity"):
-                    compare_sources([row])
+                    replace(self.base, **{field: bad})
 
     def test_invalid_losses_on_both_sides(self):
         for bad in (float("nan"), float("inf"), -1, None, True, "1", 10**500, 2**55 + 1):
-            for losses in ((bad, 0), (0, bad)):
+            for field in ("baseline", "candidate"):
                 with self.assertRaisesRegex(ValueError, "loss"):
-                    compare_sources([("a", "one", "r", "f", *losses)])
+                    replace(self.base, **{field: bad})
 
     def test_empty_and_malformed_input(self):
         with self.assertRaisesRegex(ValueError, "no paired"):
             compare_sources(iter(()))
         for row in (("a", "one", "r", "f", 2), ("a", "one", "r", "f", 2, 1, 4)):
-            with self.assertRaises(ValueError):
+            with self.assertRaisesRegex(ValueError, "named Pair"):
                 compare_sources([row])
 
     def test_extreme_values_no_rounding_to_zero(self):
         hi = sys.float_info.max
         lo = float.fromhex("0x1p-1074")
-        rows = [("a", "one", "r", "f", 0, hi), ("a", "one", "s", "g", hi, 0),
-                ("a", "one", "t", "h", 0, lo)]
-        self.assertEqual(compare_sources(rows), dict.fromkeys(("case", "group", "source"), Fraction(lo) / 3))
+        rows = [replace(self.base, baseline=0, candidate=hi),
+                replace(self.base, case="s", fingerprint="g", baseline=hi, candidate=0),
+                replace(self.base, case="t", fingerprint="h", baseline=0, candidate=lo)]
+        expected = dict.fromkeys(("case", "group", "source"), Fraction(lo) / 3)
+        self.assertEqual(compare_sources(rows), expected)
 
     def test_single_pair_sign(self):
-        row = ("a", "one", "r", "f", 2, 0)
+        row = replace(self.base, baseline=2, candidate=0)
         self.assertEqual(compare_sources([row]), {"case": -2, "group": -2, "source": -2})
