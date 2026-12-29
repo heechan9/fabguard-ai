@@ -1,9 +1,29 @@
-"""Fabricated examples only. Run with unittest from the repository root."""
+"""Synthetic fixtures only. From the repository root run
 
+python -m unittest discover -s tests -p test_signal_guards.py
+python -O -m unittest discover -s tests -p test_signal_guards.py
+
+The digest pins all fixture literals and assertions together. Recompute it
+after reviewing changes. It is a regression check, not an authenticity claim.
+"""
+
+import hashlib
 import math
 import unittest
+from pathlib import Path
 
 from research.signal_guards import core_gap, excursion, spread
+
+FIXTURE_SHA256 = "c6a1cd2bdd1aff35a535d524a2038e10eae48394f612e5678f863f650954bee1"
+
+
+class TestFixtureSource(unittest.TestCase):
+    def test_fixture_source(self):
+        # read_text normalizes LF and CRLF. Hash the entire test class to EOF.
+        source = Path(__file__).read_text(encoding="utf-8")
+        start = source.index("\nclass TestSignalGuards(")
+        body = source[start:].strip().encode("utf-8")
+        self.assertEqual(hashlib.sha256(body).hexdigest(), FIXTURE_SHA256)
 
 
 class TestSignalGuards(unittest.TestCase):
