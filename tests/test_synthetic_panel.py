@@ -5,13 +5,25 @@
 
 Fixture SHA-256 for the full test source starting at "import sys" on its
 own line through the final newline, UTF-8 with LF line endings:
-df5185365b6f8d976ba32c0676bbe0debffcea760b81203be2e083695c6f2628
+080e9c3f9a2252e202fa469ce6346a439ae41c26a0f5b2a24f20d7ca0015e536
 """
 import sys
 import unittest
+from fractions import Fraction
+from hashlib import sha256
 from itertools import product
+from pathlib import Path
 
 from research.synthetic_panel import Recovery, mask_panel, score_panel, select_panel
+
+
+class TestSource(unittest.TestCase):
+    def test_fixture_digest(self):
+        raw = Path(__file__).read_bytes().replace(b"\r\n", b"\n")
+        head, marker, rest = raw.partition(b"\nimport sys\n")
+        self.assertTrue(marker)
+        recorded = head.splitlines()[-2].decode("ascii")
+        self.assertEqual(sha256(marker[1:] + rest).hexdigest(), recorded)
 
 
 class TestSelection(unittest.TestCase):
@@ -68,11 +80,27 @@ class TestRecovery(unittest.TestCase):
             with self.assertRaises(ValueError):
                 score_panel(row, [4], start=1, stop=2)
         for estimates in ([], [2, 3]):
-            with self.assertRaises(ValueError):
+            with self.assertRaisesRegex(ValueError, "estimate count"):
+                score_panel([0, 1, 3], iter(estimates), start=1, stop=2)
+            with self.assertRaisesRegex(ValueError, "estimate count"):
                 score_panel([0, 1, 3], estimates, start=1, stop=2)
         for left, right in ((0, 1), (1, 3), (1, 1), (True, 2), (1, 2.0)):
             with self.assertRaises(ValueError):
                 mask_panel([0, 1, 3], start=left, stop=right)
+
+    def test_missing_target_differs_from_missing_prediction(self):
+        with self.assertRaisesRegex(ValueError, "no observed targets"):
+            score_panel([0, None, 1], [0], start=1, stop=2)
+        with self.assertRaisesRegex(ValueError, "estimate count"):
+            score_panel([0, 1, None, 2], [1], start=1, stop=3)
+
+    def test_nonzero_underflow_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "underflow"):
+            select_panel([(1, [0]), (2, [0]), (3, [Fraction(1, 10**400)])], keep=1)
+        with self.assertRaisesRegex(ValueError, "underflow"):
+            score_panel([0, 1e-308, 1e308], [0], start=1, stop=2)
+        with self.assertRaisesRegex(ValueError, "underflow"):
+            score_panel([0, 5e-324, 0, 1], [0, 0], start=1, stop=3)
 
     def test_opposite_extremes_have_finite_scaled_error(self):
         for sign in (-1, 1):

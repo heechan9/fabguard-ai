@@ -3,12 +3,16 @@
 The caller freezes a ranking and its coordinate transform before selection.
 For a recovery trial, give only the masked tuple to the estimator. Keep the
 original readings in the evaluator. Indices are zero based throughout.
+Numeric readings and coordinates use binary64 precision. Reject nonfinite
+values or conversion of a nonzero value to zero. The caller must rescale
+inputs that would lose meaningful differences when rounded to binary64.
 """
 
 from collections.abc import Iterable
 from dataclasses import dataclass
 from fractions import Fraction
-from math import dist, fsum, isfinite
+from itertools import islice
+from math import dist, isfinite
 from numbers import Integral, Real
 
 
@@ -27,6 +31,8 @@ def _number(value: float) -> float:
         raise ValueError("outside floating point range") from error
     if not isfinite(result):
         raise ValueError("nonfinite reading")
+    if result == 0 and value != 0:
+        raise ValueError("nonzero number underflowed to zero")
     return result
 
 
@@ -115,7 +121,10 @@ def score_panel(
     divisor = Fraction(scale)
     errors = []
     gap = _window(len(reference), start, stop)
-    for i, estimate in zip(gap, estimates, strict=True):
+    supplied = tuple(islice(estimates, len(gap) + 1))
+    if len(supplied) != len(gap):
+        raise ValueError("estimate count must match interval length")
+    for i, estimate in zip(gap, supplied, strict=True):
         prediction = _number(estimate)
         y = reference[i]
         if y is not None:
@@ -126,5 +135,5 @@ def score_panel(
         raise ValueError("no observed targets")
     count = len(errors)
     peak = max(errors)
-    mean = 0.0 if peak == 0 else peak * (fsum(x / peak for x in errors) / count)
+    mean = _number(sum(map(Fraction, errors), Fraction(0)) / count)
     return Recovery(count, mean, peak)
