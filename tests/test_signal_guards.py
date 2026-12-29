@@ -14,7 +14,7 @@ from pathlib import Path
 
 from research.signal_guards import core_gap, excursion, spread
 
-FIXTURE_SHA256 = "c6a1cd2bdd1aff35a535d524a2038e10eae48394f612e5678f863f650954bee1"
+FIXTURE_SHA256 = "4f49af74a95ff6c6a50e735aa1738b8ee748bf0da81134fa59cef7923086dd20"
 
 
 class TestFixtureSource(unittest.TestCase):
@@ -58,6 +58,24 @@ class TestSignalGuards(unittest.TestCase):
         self.assertRaises(
             ValueError, core_gap, [0] * 6 + [1] * 6, [-1e308] * 6 + [1e308] * 6
         )
+
+    def test_rounding_and_underflow(self):
+        self.assertEqual(excursion(2, 0, 3), 0)
+        self.assertEqual(excursion(5, 0, 3), 2 / 3)
+        tiny = math.ulp(0.0)
+        self.assertRaises(
+            ValueError, core_gap, [0] * 5 + [1] * 6, [0] * 8 + [tiny, 0, 0]
+        )
+
+    def test_grid_edges_do_not_meet(self):
+        # Cyclic padding could join the short runs at opposite ends.
+        states = [0] * 3 + [1] * 5 + [0] * 3
+        for shift in range(-2, 3):
+            self.assertIsNone(core_gap(states, list(range(len(states))), shift))
+
+    def test_unknown_does_not_complete_off(self):
+        states = [0, 0, -1, 0, 0] + [1] * 5
+        self.assertIsNone(core_gap(states, [1] * 10))
 
     def test_no_wrap(self):
         # The only centers are indices 2 and 7. Compare levels[7+j] - levels[2+j].
