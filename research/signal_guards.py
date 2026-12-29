@@ -1,7 +1,7 @@
 """Offline checks for synthetic sensor batches. Callers supply order and training bounds."""
 
 import math
-from statistics import median
+from fractions import Fraction
 
 
 def _number(x: float) -> float:
@@ -16,15 +16,34 @@ def _number(x: float) -> float:
     return value
 
 
+def _as_float(value: Fraction) -> float:
+    try:
+        return _number(float(value))
+    except OverflowError as exc:
+        raise ValueError("result exceeds float range") from exc
+
+
+def _center(values: list[float]) -> Fraction:
+    """Compute an exact midpoint even if the intermediate sum would overflow."""
+    values.sort()
+    n = len(values)
+    return (Fraction(values[(n - 1) // 2]) + Fraction(values[n // 2])) / 2
+
+
 def excursion(value: float, low: float, high: float) -> float:
-    """Distance outside a fixed training interval, in interval widths."""
+    """Distance outside a fixed training interval with finite positive float width."""
     x, lo, hi = map(_number, (value, low, high))
     width = _number(hi - lo)
     if width <= 0:
         raise ValueError("training interval needs positive width")
     if lo <= x <= hi:
         return 0.0
-    result = _number(max(lo - x, x - hi) / width)
+    distance = max(lo - x, x - hi)
+    if math.isfinite(distance):
+        result = _number(distance / width)
+    else:
+        edge = hi if x > hi else lo
+        result = _as_float(abs(Fraction(x) - Fraction(edge)) / Fraction(width))
     if result == 0:
         raise ValueError("excursion underflow")
     return result
@@ -55,7 +74,7 @@ def core_gap(states: list[int], levels: list[float], shift: int = 0) -> float | 
             bins[s].append(values[i + shift])
     if not all(bins):
         return None
-    return _number(median(bins[1]) - median(bins[0]))
+    return _as_float(_center(bins[1]) - _center(bins[0]))
 
 
 def spread(ranked: list[tuple[str, str]], quota: int) -> list[str]:
