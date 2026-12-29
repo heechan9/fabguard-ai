@@ -17,10 +17,14 @@ def _number(x: float) -> float:
 
 
 def _as_float(value: Fraction) -> float:
+    """Allow binary64 rounding but reject loss of a nonzero result to zero."""
     try:
-        return _number(float(value))
+        result = _number(float(value))
     except OverflowError as exc:
         raise ValueError("result exceeds float range") from exc
+    if value and result == 0:
+        raise ValueError("result underflow")
+    return result
 
 
 def _center(values: list[float]) -> Fraction:
@@ -31,7 +35,7 @@ def _center(values: list[float]) -> Fraction:
 
 
 def excursion(value: float, low: float, high: float) -> float:
-    """Distance outside a fixed training interval with finite positive float width."""
+    """Distance in units of finite positive float width, rounded in binary64."""
     x, lo, hi = map(_number, (value, low, high))
     width = _number(hi - lo)
     if width <= 0:
