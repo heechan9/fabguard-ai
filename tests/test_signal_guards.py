@@ -28,7 +28,19 @@ class TestSignalGuards(unittest.TestCase):
         ):
             self.assertRaises(ValueError, excursion, *args)
 
+    def test_representable_output_despite_large_intermediates(self):
+        self.assertEqual(excursion(1.5e308, -1.5e308, -0.75e308), 3)
+        self.assertEqual(excursion(-1.5e308, 0.75e308, 1.5e308), 3)
+        self.assertEqual(core_gap([0] * 6 + [1] * 6, [1e308] * 12), 0)
+        self.assertEqual(
+            core_gap([0] * 6 + [1] * 6, [0.5e308] * 6 + [1e308] * 6), 0.5e308
+        )
+        self.assertRaises(
+            ValueError, core_gap, [0] * 6 + [1] * 6, [-1e308] * 6 + [1e308] * 6
+        )
+
     def test_no_wrap(self):
+        # The only centers are indices 2 and 7. Compare levels[7+j] - levels[2+j].
         states = [0] * 5 + [1] * 5
         levels = [1, 3, 4, 5, 6, 7, 11, 16, 22, 29]
         self.assertEqual(
@@ -40,6 +52,7 @@ class TestSignalGuards(unittest.TestCase):
             self.assertIsNone(core_gap(states, [1] * len(states)))
 
     def test_medians(self):
+        # Off levels [1, 3] center on 2. On levels [4, 6, 100] center on 6.
         states = [0] * 6 + [1] * 7
         self.assertEqual(core_gap(states, [1, 1, 1, 3, 1, 1, 0, 0, 4, 6, 100, 0, 0]), 4)
 
