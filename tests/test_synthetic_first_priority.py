@@ -82,18 +82,26 @@ class FirstPriorityTests(unittest.TestCase):
             validate_order(moved, 5, frozen=self.red)
 
     def test_unselected_nominee_never_supplies_the_first_outcome(self):
-        row = replace(self.early, nominee="d", observed=("a", "b", "c"))
+        row = SlotPlan(0, "red", ("a", "b", "c", "d"), 3, "d", ("a", "b", "c"))
         result = count_hits((row, self.late, self.other), 6, self.flags, frozen=self.frozen)
         self.assertEqual(result, Counts(6, 4, 2, 3, 2))
 
+    def test_counts_do_not_certify_nomination_provenance(self):
+        result = count_hits(self.run, 6, self.flags, frozen=self.frozen)
+        self.assertIs(result.nomination_provenance_verified, False)
+
     def test_missing_duplicate_or_invalid_allocations(self):
-        for frozen in ((), self.frozen + self.red, self.red + (Allocation(0, "blue", True),),
-                       self.red + (Allocation(0, "green", 1),)):
-            with self.assertRaises(ValueError):
+        for frozen, reason in (
+            ((), "missing independent quota manifest"),
+            (self.frozen + self.red, "duplicate allocation"),
+            (self.red + (Allocation(0, "blue", True),), "invalid allocation size"),
+            (self.red + (Allocation(0, "green", 1),), "unexpected run cell"),
+        ):
+            with self.assertRaisesRegex(ValueError, reason):
                 validate_order(self.run, 6, frozen=frozen)
         with self.assertRaisesRegex(ValueError, "missing allocated"):
             validate_order((self.early, self.late), 6, frozen=self.frozen)
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "^duplicate run cell$"):
             validate_order(self.run + (self.early,), 6, frozen=self.frozen)
 
     def test_repeated_cell_with_disjoint_valid_candidates(self):
@@ -112,14 +120,29 @@ class FirstPriorityTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "repeated item"):
             validate_order((reused, self.early), 5, frozen=self.red)
 
+    def test_quota_exceeds_pool_even_if_manifest_agrees(self):
+        row = SlotPlan(0, "red", ("a", "b", "c", "d"), 5, "c", ("c", "a", "b", "d"))
+        with self.assertRaisesRegex(ValueError, "^invalid allocation$"):
+            validate_order((row,), 5, frozen=(Allocation(0, "red", 5),))
+
+    def test_unknown_nominee_with_otherwise_correct_order(self):
+        row = SlotPlan(0, "red", ("a", "b", "c", "d"), 3, "missing", ("a", "b", "c"))
+        with self.assertRaisesRegex(ValueError, "^unknown nominee$"):
+            validate_order((row,), 3, frozen=self.red[:1])
+
     def test_malformed_schedules(self):
-        for change in (
-            dict(seats=True), dict(seats=0), dict(seats=5), dict(round_no=-1),
-            dict(round_no=False), dict(lot=" "), dict(nominee="missing"),
-            dict(pool=("a", "b", "c", "c")), dict(pool=("a", "b", "c", " ")),
-            dict(observed=("c", "a", "a")), dict(observed=["c", "a", "b"]),
+        for change, reason in (
+            (dict(seats=True), "invalid allocation"),
+            (dict(seats=0), "invalid allocation"),
+            (dict(round_no=-1), "expected a nonnegative round number"),
+            (dict(round_no=False), "expected a nonnegative round number"),
+            (dict(lot=" "), "invalid plan or lot"),
+            (dict(pool=("a", "b", "c", "c")), "duplicate candidate"),
+            (dict(pool=("a", "b", "c", " ")), "expected immutable item names"),
+            (dict(observed=("c", "a", "a")), "wrong head, tail, membership or quota"),
+            (dict(observed=["c", "a", "b"]), "invalid inspection sequence"),
         ):
-            with self.assertRaises(ValueError):
+            with self.assertRaisesRegex(ValueError, reason):
                 validate_order((replace(self.early, **change),), 3, frozen=self.red[:1])
 
     def test_singleton_and_budget(self):

@@ -5,7 +5,7 @@ The quota manifest must be retained independently of the observed run.
 Round numbers define chronology. Item names are scoped to a lot. A nomination
 is a single pre-resolved candidate, independent of every inspection outcome.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
@@ -27,11 +27,14 @@ class SlotPlan:
 
 @dataclass(frozen=True)
 class Counts:
+    """Order consistency only. No timestamps or provenance attestations are inputs."""
+
     inspected: int
     hits: int
     first_by_lot: int
     first_by_round_lot: int
     lots_found: int
+    nomination_provenance_verified: bool = field(default=False, init=False)
 
 
 def _name(value):
@@ -84,6 +87,8 @@ def validate_order(
     nominee. Earlier rounds may appear later in the input. Return a validated
     chronological snapshot. Check the original per-round allocations even
     if reported counts and observed lengths were changed together.
+    A caller must independently establish the pools and nominations as of
+    the decision. This check cannot date or authenticate those inputs.
     """
     if type(ledger) is not tuple or not ledger:
         raise ValueError("expected an immutable, nonempty ledger")
