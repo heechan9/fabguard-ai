@@ -13,7 +13,7 @@ class Plan(NamedTuple):
     lot: str
     priority: tuple[str, ...]
     seats: int
-    alternate: str
+    alternate: str | None
     opened: int
     cutoff: int
 
@@ -43,8 +43,10 @@ def _check(plan):
         raise ValueError("expected a frozen tuple of unique eligible IDs")
     if type(plan.seats) is not int or not 1 <= plan.seats <= len(pool):
         raise ValueError("infeasible inspection count")
-    if not _key(plan.alternate) or plan.alternate not in pool[plan.seats - 1:]:
-        raise ValueError("alternate must be eligible and outside the protected prefix")
+    # None represents no change, including when the preferred item is already last.
+    if plan.alternate is not None:
+        if plan.seats == 1 or not _key(plan.alternate) or plan.alternate not in pool[plan.seats:]:
+            raise ValueError("alternate must be outside the original selection")
     if not _ticks(plan.opened) or not _ticks(plan.cutoff) or plan.opened >= plan.cutoff:
         raise ValueError("invalid decision interval")
 
@@ -70,7 +72,7 @@ def decide(plan, receipts):
     """The first inspection consumes a seat. A sole seat is always protected."""
     allowed = effective_flag(plan, receipts)
     base = plan.priority[:plan.seats]
-    if plan.seats > 1 and allowed:
+    if plan.alternate is not None and allowed:
         return base[:-1] + (plan.alternate,)
     return base
 
@@ -96,6 +98,16 @@ def verify_round(plans, inboxes, selected, total):
     for ledger in (inboxes, selected):
         if type(ledger) is not dict or not all(map(_key, ledger)) or set(ledger) != lots:
             raise ValueError("incorrect lot coverage")
+    # Runtime fallback never authorizes a swap on bad input. The audit separately
+    # rejects malformed evidence, even if the caller left the selection unchanged.
+    for inbox in inboxes.values():
+        if type(inbox) is not tuple:
+            raise ValueError("expected a tuple of receipts")
+        for r in inbox:
+            if (type(r) is not Receipt or not all(map(_key, r[:3]))
+                    or not _ticks(r.completed) or not _ticks(r.received)
+                    or type(r.flagged) is not bool):
+                raise ValueError("malformed receipt")
     for plan in plans:
         chosen = selected[plan.lot]
         if type(chosen) is not tuple or not all(map(_key, chosen)):

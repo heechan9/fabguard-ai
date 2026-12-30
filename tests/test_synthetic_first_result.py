@@ -9,7 +9,7 @@ from research.synthetic_first_result import Plan, Receipt, decide, effective_fla
 class FirstResultTests(unittest.TestCase):
     def setUp(self):
         self.plan = Plan("day", "mint", ("a", "b", "c", "d"), 3, "d", 2, 9)
-        self.other = Plan("day", "plum", ("u", "v"), 1, "v", 2, 9)
+        self.other = Plan("day", "plum", ("u", "v"), 1, None, 2, 9)
         self.r = Receipt("day", "mint", "a", 4, 6, True)
 
     def test_arrival_boundaries_and_first_seat_cost(self):
@@ -31,10 +31,25 @@ class FirstResultTests(unittest.TestCase):
             self.assertFalse(effective_flag(self.plan, inbox))
             self.assertEqual(decide(self.plan, inbox), ("a", "b", "c"))
 
-    def test_full_pool_and_unchanged_alternate(self):
-        for n in (2, 3, 4):
-            p = self.plan._replace(seats=n, alternate=self.plan.priority[n - 1])
+    def test_no_replacement_including_singleton_and_full_pool(self):
+        for n in (1, 2, 3, 4):
+            p = self.plan._replace(seats=n, alternate=None)
             self.assertEqual(decide(p, (self.r,)), p.priority[:n])
+
+    def test_protected_item_cannot_be_an_alternate(self):
+        for n in (1, 2, 3, 4):
+            for item in self.plan.priority[:n]:
+                with self.subTest(n=n, item=item), self.assertRaisesRegex(ValueError, "alternate"):
+                    decide(self.plan._replace(seats=n, alternate=item), (self.r,))
+        with self.assertRaisesRegex(ValueError, "alternate"):
+            decide(self.other._replace(alternate="v"), ())
+
+    def test_verifier_distinguishes_empty_inbox_from_bad_evidence(self):
+        actual = {"mint": ("a", "b", "c")}
+        verify_round((self.plan,), {"mint": ()}, actual, 3)
+        for bad in (None, [], [self.r], "text", (None,), (self.r._replace(flagged=1),)):
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "receipt"):
+                verify_round((self.plan,), {"mint": bad}, actual, 3)
 
     def test_invalid_plan(self):
         for edit in [dict(seats=0), dict(seats=True), dict(seats=5), dict(alternate="b"),
