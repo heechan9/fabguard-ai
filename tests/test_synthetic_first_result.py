@@ -3,7 +3,9 @@
 import unittest
 from itertools import product
 
-from research.synthetic_first_result import Plan, Receipt, decide, effective_flag, verify_round
+from research.synthetic_first_result import (
+    Observation, Plan, Receipt, decide, effective_flag, verify_round,
+)
 
 
 class FirstResultTests(unittest.TestCase):
@@ -11,6 +13,21 @@ class FirstResultTests(unittest.TestCase):
         self.plan = Plan("day", "mint", ("a", "b", "c", "d"), 3, "d", 2, 9)
         self.other = Plan("day", "plum", ("u", "v"), 1, None, 2, 9)
         self.r = Receipt("day", "mint", "a", 4, 6, True)
+
+        self.base = Observation("day", "mint", (), ("a", "b", "c"))
+        self.changed = Observation("day", "mint", (self.r,), ("a", "b", "d"))
+        self.one = Observation("day", "plum", (), ("u",))
+
+    def test_immutable_round_evidence(self):
+        plans = (self.plan, self.other)
+        verify_round(plans, (self.one, self.changed), 4)
+        for malformed in ([self.changed, self.one], (self.base, self.base),
+                          (self.base._replace(round_id="night"), self.one),
+                          (self.base._replace(chosen=["a", "b", "c"]), self.one),
+                          (self.base._replace(lot="ocean"), self.one),
+                          (self.base, None)):
+            with self.subTest(rows=malformed), self.assertRaises(ValueError):
+                verify_round(plans, malformed, 4)
 
     def test_arrival_boundaries_and_first_seat_cost(self):
         for done, seen, flag in product(range(12), range(12), (False, True)):
@@ -45,11 +62,10 @@ class FirstResultTests(unittest.TestCase):
             decide(self.other._replace(alternate="v"), ())
 
     def test_verifier_distinguishes_empty_inbox_from_bad_evidence(self):
-        actual = {"mint": ("a", "b", "c")}
-        verify_round((self.plan,), {"mint": ()}, actual, 3)
+        verify_round((self.plan,), (self.base,), 3)
         for bad in (None, [], [self.r], "text", (None,), (self.r._replace(flagged=1),)):
             with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "receipt"):
-                verify_round((self.plan,), {"mint": bad}, actual, 3)
+                verify_round((self.plan,), (self.base._replace(inbox=bad),), 3)
 
     def test_wrong_scope_or_impossible_time_fails_audit_even_without_a_swap(self):
         base = ("a", "b", "c")
@@ -60,24 +76,23 @@ class FirstResultTests(unittest.TestCase):
             with self.subTest(inbox=inbox):
                 self.assertEqual(decide(self.plan, inbox), base)
                 with self.assertRaisesRegex(ValueError, "receipt"):
-                    verify_round((self.plan,), {"mint": inbox}, {"mint": base}, 3)
+                    verify_round((self.plan,), (self.base._replace(inbox=inbox),), 3)
 
     def test_valid_late_evidence_never_authorizes_a_swap(self):
         for when in (9, 10):
-            inbox = {"mint": (self.r._replace(received=when),)}
-            verify_round((self.plan,), inbox, {"mint": ("a", "b", "c")}, 3)
+            inbox = (self.r._replace(received=when),)
+            verify_round((self.plan,), (self.base._replace(inbox=inbox),), 3)
             with self.assertRaises(ValueError):
-                verify_round((self.plan,), inbox, {"mint": ("a", "b", "d")}, 3)
+                verify_round((self.plan,), (self.changed._replace(inbox=inbox),), 3)
 
     def test_alternate_cannot_belong_to_a_second_lot(self):
         other = self.other._replace(priority=("d", "v"))
-        inbox = {"mint": (self.r,), "plum": ()}
-        picks = {"mint": ("a", "b", "d"), "plum": ("d",)}
+        picks = (self.changed, self.one._replace(chosen=("d",)))
         for plans in [(self.plan, other), (other, self.plan)]:
             with self.assertRaisesRegex(ValueError, "repeated item"):
-                verify_round(plans, inbox, picks, 4)
+                verify_round(plans, picks, 4)
         with self.assertRaisesRegex(ValueError, "reused item"):
-            verify_round((self.plan, self.other), inbox, picks, 4)
+            verify_round((self.plan, self.other), picks, 4)
 
     def test_invalid_plan(self):
         for edit in [dict(seats=0), dict(seats=True), dict(seats=5), dict(alternate="b"),
@@ -88,27 +103,26 @@ class FirstResultTests(unittest.TestCase):
 
     def test_same_total_wrong_lot_or_wrong_switch(self):
         plans = (self.plan, self.other)
-        inbox = {"mint": (self.r,), "plum": ()}
-        actual = {"mint": ("a", "b", "d"), "plum": ("u",)}
-        verify_round(plans, inbox, actual, 4)
+        actual = (self.changed, self.one)
+        verify_round(plans, actual, 4)
         for left, right in [(("a", "d"), ("u", "v")), (("a", "d", "b"), ("u",)),
                             (("a", "b", "c"), ("u",)), (("a", "b", "d"), ("v",)),
                             (("a", "b", "a"), ("u",))]:
             with self.assertRaises(ValueError):
-                verify_round(plans, inbox, {"mint": left, "plum": right}, 4)
+                verify_round(plans, (self.changed._replace(chosen=left),
+                                     self.one._replace(chosen=right)), 4)
         with self.assertRaises(ValueError):
-            verify_round(plans, dict(inbox, mint=()), actual, 4)
+            verify_round(plans, (self.changed._replace(inbox=()), self.one), 4)
         with self.assertRaises(ValueError):
-            verify_round(plans, inbox, actual, 5)
+            verify_round(plans, actual, 5)
         with self.assertRaises(ValueError):
-            verify_round(plans, inbox, {"mint": actual["mint"]}, 4)
+            verify_round(plans, (self.changed,), 4)
 
     def test_round_boundaries(self):
         for other in [self.other._replace(round_id="night"), self.other._replace(lot="mint"),
                       self.other._replace(priority=("c", "v"))]:
             with self.assertRaisesRegex(ValueError, "mixed rounds"):
-                verify_round((self.plan, other), {"mint": (), "plum": ()},
-                             {"mint": ("a", "b", "c"), "plum": ("u",)}, 4)
+                verify_round((self.plan, other), (self.base, self.one), 4)
 
 
 if __name__ == "__main__":

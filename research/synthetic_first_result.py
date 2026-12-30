@@ -27,6 +27,13 @@ class Receipt(NamedTuple):
     flagged: bool
 
 
+class Observation(NamedTuple):
+    round_id: str
+    lot: str
+    inbox: tuple[Receipt, ...]
+    chosen: tuple[str, ...]
+
+
 def _key(x):
     return type(x) is str and bool(x) and x == x.strip()
 
@@ -77,9 +84,10 @@ def decide(plan, receipts):
     return base
 
 
-def verify_round(plans, inboxes, selected, total):
+def verify_round(plans, observations, total):
     """Verify one frozen round, including lots with no feedback.
 
+    Supply one immutable tuple of observations from a consistent snapshot.
     The same total can hide transfers between lots. Match each prefix and
     final seat to its own plan and enforce unique item IDs within the round.
     Missing feedback is an empty tuple. The audit accepts a single late
@@ -97,13 +105,16 @@ def verify_round(plans, inboxes, selected, total):
         items.update(plan.priority)
     if sum(p.seats for p in plans) != total:
         raise ValueError("wrong inspection budget")
-    for ledger in (inboxes, selected):
-        if type(ledger) is not dict or not all(map(_key, ledger)) or set(ledger) != lots:
-            raise ValueError("incorrect lot coverage")
-    # Runtime fallback never authorizes a swap on bad input. The audit separately
-    # rejects malformed evidence, even if the caller left the selection unchanged.
-    for plan in plans:
-        inbox = inboxes[plan.lot]
+    if type(observations) is not tuple or len(observations) != len(plans):
+        raise ValueError("expected one immutable observation per lot")
+    expected = {p.lot: p for p in plans}
+    spent = set()
+    for row in observations:
+        if (type(row) is not Observation or not _key(row.lot) or not _key(row.round_id)
+                or row.round_id != plans[0].round_id or row.lot not in expected):
+            raise ValueError("wrong round, unknown lot or duplicate observation")
+        plan = expected.pop(row.lot)
+        inbox = row.inbox
         if type(inbox) is not tuple or len(inbox) > 1:
             raise ValueError("expected an empty tuple or a single receipt")
         for r in inbox:
@@ -115,15 +126,11 @@ def verify_round(plans, inboxes, selected, total):
                 raise ValueError("receipt from a different decision")
             if not plan.opened <= r.completed <= r.received:
                 raise ValueError("invalid receipt chronology")
-    # Each alternate already belongs to a unique pool. Check the actual
-    # selection ledger explicitly as well.
-    spent = set()
-    for plan in plans:
-        chosen = selected[plan.lot]
+        chosen = row.chosen
         if type(chosen) is not tuple or not all(map(_key, chosen)):
             raise ValueError("bad selection")
         if len(chosen) != plan.seats or len(set(chosen)) != len(chosen) or spent.intersection(chosen):
             raise ValueError("incorrect count or reused item")
         spent.update(chosen)
-        if chosen != decide(plan, inboxes[plan.lot]):
+        if chosen != decide(plan, inbox):
             raise ValueError("incorrect last seat or protected prefix")
