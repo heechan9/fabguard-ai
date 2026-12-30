@@ -54,7 +54,7 @@ def _check(plan):
 def effective_flag(plan, receipts):
     """Accept exactly one matching first-item receipt strictly before cutoff.
 
-    The input is the decision's as-of inbox. Missing, late, unrelated or
+    Use one first-item inbox for the decision. Missing, late, unrelated or
     ambiguous evidence leaves the plan unchanged. Times use one logical clock.
     """
     _check(plan)
@@ -82,7 +82,9 @@ def verify_round(plans, inboxes, selected, total):
 
     The same total can hide transfers between lots. Match each prefix and
     final seat to its own plan and enforce unique item IDs within the round.
-    Missing feedback is represented by an empty tuple for that lot.
+    Missing feedback is an empty tuple. The audit accepts a single late
+    receipt for replay only when no substitution occurred. Duplicates,
+    impossible ordering and unrelated records are invalid evidence.
     """
     if type(plans) is not tuple or not plans or type(total) is not int or total <= 0:
         raise ValueError("bad round")
@@ -100,17 +102,28 @@ def verify_round(plans, inboxes, selected, total):
             raise ValueError("incorrect lot coverage")
     # Runtime fallback never authorizes a swap on bad input. The audit separately
     # rejects malformed evidence, even if the caller left the selection unchanged.
-    for inbox in inboxes.values():
-        if type(inbox) is not tuple:
-            raise ValueError("expected a tuple of receipts")
+    for plan in plans:
+        inbox = inboxes[plan.lot]
+        if type(inbox) is not tuple or len(inbox) > 1:
+            raise ValueError("expected an empty tuple or a single receipt")
         for r in inbox:
             if (type(r) is not Receipt or not all(map(_key, r[:3]))
                     or not _ticks(r.completed) or not _ticks(r.received)
                     or type(r.flagged) is not bool):
                 raise ValueError("malformed receipt")
+            if (r.round_id, r.lot, r.item) != (plan.round_id, plan.lot, plan.priority[0]):
+                raise ValueError("receipt from a different decision")
+            if not plan.opened <= r.completed <= r.received:
+                raise ValueError("invalid receipt chronology")
+    # Each alternate already belongs to a unique pool. Check the actual
+    # selection ledger explicitly as well.
+    spent = set()
     for plan in plans:
         chosen = selected[plan.lot]
         if type(chosen) is not tuple or not all(map(_key, chosen)):
             raise ValueError("bad selection")
+        if len(chosen) != plan.seats or len(set(chosen)) != len(chosen) or spent.intersection(chosen):
+            raise ValueError("incorrect count or reused item")
+        spent.update(chosen)
         if chosen != decide(plan, inboxes[plan.lot]):
             raise ValueError("incorrect last seat or protected prefix")

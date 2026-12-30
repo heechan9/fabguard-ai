@@ -51,6 +51,34 @@ class FirstResultTests(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "receipt"):
                 verify_round((self.plan,), {"mint": bad}, actual, 3)
 
+    def test_wrong_scope_or_impossible_time_fails_audit_even_without_a_swap(self):
+        base = ("a", "b", "c")
+        r = self.r
+        for inbox in [(r._replace(round_id="night"),), (r._replace(lot="plum"),),
+                      (r._replace(item="c"),), (r._replace(completed=7),),
+                      (r._replace(completed=1),), (r, r), (r, r._replace(flagged=False))]:
+            with self.subTest(inbox=inbox):
+                self.assertEqual(decide(self.plan, inbox), base)
+                with self.assertRaisesRegex(ValueError, "receipt"):
+                    verify_round((self.plan,), {"mint": inbox}, {"mint": base}, 3)
+
+    def test_valid_late_evidence_never_authorizes_a_swap(self):
+        for when in (9, 10):
+            inbox = {"mint": (self.r._replace(received=when),)}
+            verify_round((self.plan,), inbox, {"mint": ("a", "b", "c")}, 3)
+            with self.assertRaises(ValueError):
+                verify_round((self.plan,), inbox, {"mint": ("a", "b", "d")}, 3)
+
+    def test_alternate_cannot_belong_to_a_second_lot(self):
+        other = self.other._replace(priority=("d", "v"))
+        inbox = {"mint": (self.r,), "plum": ()}
+        picks = {"mint": ("a", "b", "d"), "plum": ("d",)}
+        for plans in [(self.plan, other), (other, self.plan)]:
+            with self.assertRaisesRegex(ValueError, "repeated item"):
+                verify_round(plans, inbox, picks, 4)
+        with self.assertRaisesRegex(ValueError, "reused item"):
+            verify_round((self.plan, self.other), inbox, picks, 4)
+
     def test_invalid_plan(self):
         for edit in [dict(seats=0), dict(seats=True), dict(seats=5), dict(alternate="b"),
                      dict(alternate="x"), dict(cutoff=2), dict(opened=-1), dict(lot=" "),
