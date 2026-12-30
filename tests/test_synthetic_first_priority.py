@@ -3,7 +3,7 @@ from dataclasses import replace
 from itertools import permutations
 import unittest
 
-from research.synthetic_first_priority import Counts, SlotPlan, count_hits, validate_order
+from research.synthetic_first_priority import Allocation, Counts, SlotPlan, count_hits, validate_order
 
 
 class FirstPriorityTests(unittest.TestCase):
@@ -12,6 +12,8 @@ class FirstPriorityTests(unittest.TestCase):
         self.late = SlotPlan(2, "red", ("e", "f"), 2, "f", ("e", "f"))
         self.other = SlotPlan(0, "blue", ("a", "z"), 1, "z", ("a",))
         self.run = (self.late, self.other, self.early)
+        self.red = (Allocation(0, "red", 3), Allocation(2, "red", 2))
+        self.frozen = self.red + (Allocation(0, "blue", 1),)
         self.flags = {
             ("red", "c"): 0, ("red", "a"): 1, ("red", "b"): 0,
             ("red", "e"): 1, ("red", "f"): 1, ("blue", "a"): 1,
@@ -19,47 +21,87 @@ class FirstPriorityTests(unittest.TestCase):
 
     def test_earliest_is_chronological_and_names_are_local(self):
         for ledger in permutations(self.run):
-            self.assertEqual(count_hits(ledger, 6, self.flags), Counts(6, 4, 1, 2, 2))
+            result = count_hits(ledger, 6, self.flags, frozen=self.frozen)
+            self.assertEqual(result, Counts(6, 4, 1, 2, 2))
 
     def test_repeated_positive_heads_count_once_per_lot(self):
         flags = {**self.flags, ("red", "c"): 1}
-        self.assertEqual(count_hits(self.run, 6, flags), Counts(6, 5, 2, 3, 2))
+        result = count_hits(self.run, 6, flags, frozen=self.frozen)
+        self.assertEqual(result, Counts(6, 5, 2, 3, 2))
 
     def test_later_hit_cannot_rewrite_the_earliest_result(self):
         flags = dict.fromkeys(self.flags, 0)
         flags["red", "e"] = 1
-        self.assertEqual(count_hits(self.run, 6, flags), Counts(6, 1, 0, 1, 1))
+        result = count_hits(self.run, 6, flags, frozen=self.frozen)
+        self.assertEqual(result, Counts(6, 1, 0, 1, 1))
 
     def test_all_orders_for_a_small_pool(self):
         pool = self.early.pool
         for quota in range(1, len(pool) + 1):
+            frozen = (Allocation(0, "red", quota),)
             for nominee in pool:
                 base = pool[:quota]
                 expected = tuple(sorted(base, key=lambda item: item != nominee))
                 for observed in permutations(pool, quota):
                     row = replace(self.early, seats=quota, nominee=nominee, observed=observed)
                     if observed == expected:
-                        self.assertEqual(validate_order((row,), quota), (row,))
+                        self.assertEqual(validate_order((row,), quota, frozen=frozen), (row,))
                     else:
                         with self.assertRaises(ValueError):
-                            validate_order((row,), quota)
+                            validate_order((row,), quota, frozen=frozen)
 
     def test_no_later_promotion(self):
         with self.assertRaises(ValueError):
-            validate_order((replace(self.late, observed=("f", "e")), self.early), 5)
+            validate_order((replace(self.late, observed=("f", "e")), self.early), 5, frozen=self.red)
 
     def test_same_total_hides_lot_transfer(self):
+        # Both reported quotas and observed sequences agree with each other.
+        # Only the independent allocation distinguishes these two schedules.
+        fewer = replace(self.early, seats=2, observed=("a", "b"))
+        extra = replace(self.other, seats=2, observed=("z", "a"))
+        moved = (fewer, extra)
+        original = (Allocation(0, "red", 3), Allocation(0, "blue", 1))
+        different = (Allocation(0, "red", 2), Allocation(0, "blue", 2))
+        self.assertEqual(validate_order(moved, 4, frozen=different), (extra, fewer))
+        with self.assertRaisesRegex(ValueError, "reallocated"):
+            validate_order(moved, 4, frozen=original)
+
+    def test_mismatched_observation_lengths(self):
         fewer = replace(self.early, observed=("c", "a"))
         extra = replace(self.other, observed=("a", "z"))
         with self.assertRaises(ValueError):
-            validate_order((fewer, extra), 4)
+            validate_order((fewer, extra, self.late), 6, frozen=self.frozen)
+
+    def test_same_lot_total_hides_round_transfer(self):
+        bigger = replace(self.early, seats=4, observed=("c", "a", "b", "d"))
+        smaller = replace(self.late, seats=1, observed=("e",))
+        revised = (Allocation(0, "red", 4), Allocation(2, "red", 1))
+        moved = (bigger, smaller)
+        self.assertEqual(validate_order(moved, 5, frozen=revised), moved)
+        with self.assertRaisesRegex(ValueError, "reallocated"):
+            validate_order(moved, 5, frozen=self.red)
+
+    def test_unselected_nominee_never_supplies_the_first_outcome(self):
+        row = replace(self.early, nominee="d", observed=("a", "b", "c"))
+        result = count_hits((row, self.late, self.other), 6, self.flags, frozen=self.frozen)
+        self.assertEqual(result, Counts(6, 4, 2, 3, 2))
+
+    def test_missing_duplicate_or_invalid_allocations(self):
+        for frozen in ((), self.frozen + self.red, self.red + (Allocation(0, "blue", True),),
+                       self.red + (Allocation(0, "green", 1),)):
+            with self.assertRaises(ValueError):
+                validate_order(self.run, 6, frozen=frozen)
+        with self.assertRaisesRegex(ValueError, "missing allocated"):
+            validate_order((self.early, self.late), 6, frozen=self.frozen)
+        with self.assertRaises(ValueError):
+            validate_order(self.run + (self.early,), 6, frozen=self.frozen)
 
     def test_no_duplicate_cell_or_candidate(self):
         another = replace(self.late, round_no=0)
         reused = replace(self.late, pool=("d", "f"), observed=("d", "f"))
         for row in (another, reused):
             with self.assertRaises(ValueError):
-                validate_order((row, self.early), 5)
+                validate_order((row, self.early), 5, frozen=self.red)
 
     def test_malformed_schedules(self):
         for change in (
@@ -69,14 +111,16 @@ class FirstPriorityTests(unittest.TestCase):
             dict(observed=("c", "a", "a")), dict(observed=["c", "a", "b"]),
         ):
             with self.assertRaises(ValueError):
-                validate_order((replace(self.early, **change),), 3)
+                validate_order((replace(self.early, **change),), 3, frozen=self.red[:1])
 
     def test_singleton_and_budget(self):
         row = SlotPlan(1, "green", ("x",), 1, "x", ("x",))
-        self.assertEqual(count_hits((row,), 1, {("green", "x"): 0}), Counts(1, 0, 0, 0, 0))
+        frozen = (Allocation(1, "green", 1),)
+        result = count_hits((row,), 1, {("green", "x"): 0}, frozen=frozen)
+        self.assertEqual(result, Counts(1, 0, 0, 0, 0))
         for bad in (True, 0, 2, 1.0):
             with self.assertRaises(ValueError):
-                validate_order((row,), bad)
+                validate_order((row,), bad, frozen=frozen)
 
     def test_missing_extra_or_invalid_outcomes(self):
         partial = self.flags.copy()
@@ -84,7 +128,7 @@ class FirstPriorityTests(unittest.TestCase):
         for flags in (partial, {**self.flags, ("red", "d"): 0},
                       {**self.flags, ("red", "a"): True}, {**self.flags, ("red", "a"): 2}):
             with self.assertRaises(ValueError):
-                count_hits(self.run, 6, flags)
+                count_hits(self.run, 6, flags, frozen=self.frozen)
 
 
 if __name__ == "__main__":

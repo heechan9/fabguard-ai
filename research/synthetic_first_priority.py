@@ -1,10 +1,18 @@
 """Small synthetic audit for a frozen inspection order. No model or external I/O.
 
-The supplied ledger is authoritative and complete for one evaluation run.
+The original pools and nominations are trusted inputs for one evaluation run.
+The quota manifest must be retained independently of the observed run.
 Round numbers define chronology. Item names are scoped to a lot. A nomination
 is a single pre-resolved candidate, independent of every inspection outcome.
 """
 from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Allocation:
+    round_no: int
+    lot: str
+    seats: int
 
 
 @dataclass(frozen=True)
@@ -47,30 +55,51 @@ def _validate_cell(cell):
         raise ValueError("invalid inspection sequence")
 
 
-def validate_order(ledger: tuple[SlotPlan, ...], budget: int) -> tuple[SlotPlan, ...]:
+def _quotas(frozen, budget):
+    if type(frozen) is not tuple or not frozen:
+        raise ValueError("missing independent quota manifest")
+    expected = {}
+    for row in frozen:
+        if type(row) is not Allocation or not _name(row.lot):
+            raise ValueError("invalid allocation identity")
+        if type(row.round_no) is not int or row.round_no < 0:
+            raise ValueError("invalid allocation round")
+        if type(row.seats) is not int or row.seats < 1:
+            raise ValueError("invalid allocation size")
+        key = (row.round_no, row.lot)
+        if key in expected:
+            raise ValueError("duplicate allocation")
+        expected[key] = row.seats
+    if sum(expected.values()) != budget:
+        raise ValueError("budget mismatch")
+    return expected
+
+
+def validate_order(
+    ledger: tuple[SlotPlan, ...], budget: int, *, frozen: tuple[Allocation, ...]
+) -> tuple[SlotPlan, ...]:
     """Check a proposed order against the original leading seats in each pool.
 
     Only the earliest round of each lot may promote its already selected
     nominee. Earlier rounds may appear later in the input. Return a validated
-    chronological snapshot. A caller supplies the complete original ledger.
+    chronological snapshot. Check the original per-round allocations even
+    if reported counts and observed lengths were changed together.
     """
     if type(ledger) is not tuple or not ledger:
         raise ValueError("expected an immutable, nonempty ledger")
     if type(budget) is not int or budget < 1:
         raise ValueError("expected a positive total")
+    remaining = _quotas(frozen, budget)
     for cell in ledger:
         _validate_cell(cell)
-    if sum(cell.seats for cell in ledger) != budget:
-        raise ValueError("budget mismatch")
+        if remaining.pop((cell.round_no, cell.lot), None) != cell.seats:
+            raise ValueError("unexpected, repeated or reallocated cell")
+    if remaining:
+        raise ValueError("missing allocated cell")
 
     ordered = tuple(sorted(ledger, key=lambda c: (c.round_no, c.lot)))
-    cells = set()
     seen = {}
     for cell in ordered:
-        key = (cell.round_no, cell.lot)
-        if key in cells:
-            raise ValueError("duplicate lot in a round")
-        cells.add(key)
         prior = seen.setdefault(cell.lot, set())
         if prior.intersection(cell.pool):
             raise ValueError("repeated item across rounds")
@@ -84,13 +113,15 @@ def validate_order(ledger: tuple[SlotPlan, ...], budget: int) -> tuple[SlotPlan,
     return ordered
 
 
-def count_hits(ledger: tuple[SlotPlan, ...], budget: int, outcomes: dict) -> Counts:
+def count_hits(
+    ledger: tuple[SlotPlan, ...], budget: int, outcomes: dict, *, frozen: tuple[Allocation, ...]
+) -> Counts:
     """Score one run after order validation. Keys are (lot, inspected item).
 
     Supply exactly one integer flag per inspected key. Source-level duplicate
     rows must be rejected before constructing a dictionary.
     """
-    ordered = validate_order(ledger, budget)
+    ordered = validate_order(ledger, budget, frozen=frozen)
     if type(outcomes) is not dict:
         raise ValueError("expected an outcome dictionary")
     flags = outcomes.copy()
