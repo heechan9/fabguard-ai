@@ -26,6 +26,8 @@ class Comparison:
     candidate_lots: int
     added_lots: int
     lost_lots: int
+    missed_both: int
+    missed_lots_both: int
 
 
 def _identifier(value):
@@ -89,6 +91,8 @@ def compare(*, membership, ties, quotas, budget, fingerprint, baseline, candidat
     Higher integer tiers rank first. Increasing unique string keys resolve
     ties. The same lot can be present in several rounds. A ledger contains
     each case once. Pick order within the submitted set is immaterial.
+    Misses count positives absent from both selections. A positive lot
+    counts as missed by both only if neither selection hit it.
     """
     if not _identifier(fingerprint):
         raise ValueError("missing reference fingerprint")
@@ -102,5 +106,12 @@ def compare(*, membership, ties, quotas, budget, fingerprint, baseline, candidat
     a, b = old & positives, new & positives
     left = {membership[i][1] for i in a}
     right = {membership[i][1] for i in b}
-    return Comparison(len(a), len(b), len(b - a), len(a - b),
-                      len(left), len(right), len(right - left), len(left - right))
+    positive_lots = {membership[i][1] for i in positives}
+    return Comparison(
+        baseline_hits=len(a), candidate_hits=len(b),
+        gained=len(b - a), lost=len(a - b),
+        baseline_lots=len(left), candidate_lots=len(right),
+        added_lots=len(right - left), lost_lots=len(left - right),
+        missed_both=len(positives - (a | b)),
+        missed_lots_both=len(positive_lots - (left | right)),
+    )
