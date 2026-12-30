@@ -89,12 +89,19 @@ def validate_order(
         raise ValueError("expected an immutable, nonempty ledger")
     if type(budget) is not int or budget < 1:
         raise ValueError("expected a positive total")
-    remaining = _quotas(frozen, budget)
+    approved = _quotas(frozen, budget)
+    recorded = set()
     for cell in ledger:
         _validate_cell(cell)
-        if remaining.pop((cell.round_no, cell.lot), None) != cell.seats:
-            raise ValueError("unexpected, repeated or reallocated cell")
-    if remaining:
+        identity = (cell.round_no, cell.lot)
+        if identity in recorded:
+            raise ValueError("duplicate run cell")
+        recorded.add(identity)
+        if identity not in approved:
+            raise ValueError("unexpected run cell")
+        if approved[identity] != cell.seats:
+            raise ValueError("reallocated cell")
+    if recorded != set(approved):
         raise ValueError("missing allocated cell")
 
     ordered = tuple(sorted(ledger, key=lambda c: (c.round_no, c.lot)))

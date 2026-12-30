@@ -103,7 +103,7 @@ class FirstPriorityTests(unittest.TestCase):
             self.assertEqual(validate_order((cell,), 3, frozen=frozen), (cell,))
         # The second cell also matches the quota. No repeated item can mask
         # a regression in the (round, lot) uniqueness check.
-        with self.assertRaisesRegex(ValueError, "repeated"):
+        with self.assertRaisesRegex(ValueError, "^duplicate run cell$"):
             validate_order((self.early, another), 3, frozen=frozen)
 
     def test_reused_candidate_in_different_rounds(self):
