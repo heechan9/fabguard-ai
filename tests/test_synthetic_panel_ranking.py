@@ -93,14 +93,23 @@ class PanelRankingTests(unittest.TestCase):
                 with self.subTest(old=old, new=new), self.assertRaises(ValueError):
                     verify_budgets(self.rows, self.plan, 3, old, new)
 
+    def test_zero_quota_with_correct_total_and_matching_selections(self):
+        # Both selections follow the plan, but one lot receives no inspections.
+        plan = {("sun", "red"): 0, ("sun", "blue"): 2, ("moon", "red"): 1}
+        with self.assertRaisesRegex(ValueError, "infeasible quota"):
+            verify_budgets(self.rows, plan, 3, ("c", "d", "e"), ("c", "d", "f"))
+
     def test_invalid_plans(self):
-        for key, value in [(("sun", "red"), 0), (("sun", "red"), True),
-                           (("sun", "red"), 3), (("other", "blue"), 1)]:
+        for quota in (True, 3):
             plan = self.plan.copy()
-            plan[key] = value
-            with self.assertRaises(ValueError):
-                verify_budgets(self.rows, plan, 3, ("a", "d", "f"), ("b", "c", "e"))
-        with self.assertRaises(ValueError):
+            plan[("sun", "red")] = quota
+            with self.subTest(quota=quota), self.assertRaisesRegex(ValueError, "infeasible quota"):
+                verify_budgets(self.rows, plan, sum(plan.values()), ("a", "d", "f"), ("b", "c", "e"))
+        wrong = self.plan.copy()
+        wrong[("other", "blue")] = wrong.pop(("sun", "blue"))
+        with self.assertRaisesRegex(ValueError, "every round and lot needs a quota"):
+            verify_budgets(self.rows, wrong, 3, ("a", "d", "f"), ("b", "c", "e"))
+        with self.assertRaisesRegex(ValueError, "incorrect total budget"):
             verify_budgets(self.rows, self.plan, 4, ("a", "d", "f"), ("b", "c", "e"))
 
     def test_reject_bad_data(self):
