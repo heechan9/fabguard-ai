@@ -2,6 +2,9 @@
 
 import unittest
 from dataclasses import replace
+from unittest.mock import patch
+
+from research import synthetic_model_comparison as module
 
 from research.synthetic_model_comparison import Comparison, Run, compare
 
@@ -59,8 +62,24 @@ class TestComparison(unittest.TestCase):
                     candidate=replace(self.new, tiers=dict(self.new.tiers, f=-2, g=-1)))
         self.assertEqual(compare(**args), Comparison(1, 2, 2, 1, 1, 1, 0, 0, 2, 1))
 
+    def test_validation_uses_local_copies(self):
+        original = module._plan
+
+        def mutate_after_copy(*args):
+            for key in ("membership", "ties", "quotas", "labels"):
+                self.args[key].clear()
+            self.old.tiers.clear()
+            self.new.tiers.clear()
+            return original(*args)
+
+        with patch.object(module, "_plan", side_effect=mutate_after_copy):
+            result = compare(**self.args)
+        self.assertEqual(result, Comparison(1, 2, 2, 1, 1, 1, 0, 0, 0, 0))
+
     def test_reject_malformed_inputs(self):
         for change in [
+            dict(baseline=None), dict(labels=[]),
+            dict(candidate=replace(self.new, tiers=None)),
             dict(fingerprint="other"), dict(fingerprint=" "),
             dict(baseline=replace(self.old, fingerprint="different")),
             dict(candidate=replace(self.new, fingerprint="different")),

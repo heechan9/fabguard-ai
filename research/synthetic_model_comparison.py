@@ -30,6 +30,18 @@ class Comparison:
     missed_lots_both: int
 
 
+def _snapshot(mapping):
+    if type(mapping) is not dict:
+        raise ValueError("expected a plain dictionary")
+    return mapping.copy()
+
+
+def _snapshot_run(run):
+    if type(run) is not Run:
+        raise ValueError("expected a Run")
+    return Run(run.fingerprint, _snapshot(run.tiers), run.picks)
+
+
 def _identifier(value):
     return type(value) is str and bool(value) and value == value.strip()
 
@@ -93,7 +105,15 @@ def compare(*, membership, ties, quotas, budget, fingerprint, baseline, candidat
     each case once. Pick order within the submitted set is immaterial.
     Misses count positives absent from both selections. A positive lot
     counts as missed by both only if neither selection hit it.
+
+    All accepted dictionary keys and values are immutable. Each map is
+    copied before validation. Callers must synchronize writers while
+    supplying a consistent set of inputs. Separate copies cannot provide
+    one atomic snapshot across multiple dictionaries.
     """
+    membership, ties = _snapshot(membership), _snapshot(ties)
+    quotas, labels = _snapshot(quotas), _snapshot(labels)
+    baseline, candidate = _snapshot_run(baseline), _snapshot_run(candidate)
     if not _identifier(fingerprint):
         raise ValueError("missing reference fingerprint")
     pools = _plan(membership, ties, quotas, budget)
