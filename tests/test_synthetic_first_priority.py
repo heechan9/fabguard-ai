@@ -96,12 +96,21 @@ class FirstPriorityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_order(self.run + (self.early,), 6, frozen=self.frozen)
 
-    def test_no_duplicate_cell_or_candidate(self):
-        another = replace(self.late, round_no=0)
-        reused = replace(self.late, pool=("d", "f"), observed=("d", "f"))
-        for row in (another, reused):
-            with self.assertRaises(ValueError):
-                validate_order((row, self.early), 5, frozen=self.red)
+    def test_repeated_cell_with_disjoint_valid_candidates(self):
+        frozen = (Allocation(0, "red", 3),)
+        another = SlotPlan(0, "red", ("u", "v", "w"), 3, "u", ("u", "v", "w"))
+        for cell in (self.early, another):
+            self.assertEqual(validate_order((cell,), 3, frozen=frozen), (cell,))
+        # The second cell also matches the quota. No repeated item can mask
+        # a regression in the (round, lot) uniqueness check.
+        with self.assertRaisesRegex(ValueError, "repeated"):
+            validate_order((self.early, another), 3, frozen=frozen)
+
+    def test_reused_candidate_in_different_rounds(self):
+        reused = replace(self.late, pool=("d", "f"), nominee="d", observed=("d", "f"))
+        self.assertEqual(validate_order((reused,), 2, frozen=self.red[1:]), (reused,))
+        with self.assertRaisesRegex(ValueError, "repeated item"):
+            validate_order((reused, self.early), 5, frozen=self.red)
 
     def test_malformed_schedules(self):
         for change in (
