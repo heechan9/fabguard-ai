@@ -1,0 +1,72 @@
+"""Invented examples for a first-result inspection rule."""
+
+import unittest
+from itertools import product
+
+from research.synthetic_first_result import Plan, Receipt, decide, effective_flag, verify_round
+
+
+class FirstResultTests(unittest.TestCase):
+    def setUp(self):
+        self.plan = Plan("day", "mint", ("a", "b", "c", "d"), 3, "d", 2, 9)
+        self.other = Plan("day", "plum", ("u", "v"), 1, "v", 2, 9)
+        self.r = Receipt("day", "mint", "a", 4, 6, True)
+
+    def test_arrival_boundaries_and_first_seat_cost(self):
+        for done, seen, flag in product(range(12), range(12), (False, True)):
+            receipt = self.r._replace(completed=done, received=seen, flagged=flag)
+            replace = 2 <= done <= seen < 9 and flag
+            self.assertEqual(decide(self.plan, (receipt,)),
+                             ("a", "b", "d" if replace else "c"))
+        one = self.r._replace(lot="plum", item="u")
+        self.assertEqual(decide(self.other, (one,)), ("u",))
+
+    def test_wrong_identity_missing_or_ambiguous(self):
+        r = self.r
+        wrong = [r._replace(round_id="night"), r._replace(item="b"),
+                 r._replace(lot="plum"), r._replace(flagged=1),
+                 r._replace(completed=True), r._replace(received=6.0)]
+        for inbox in [(), (r, r), (r, r._replace(flagged=False)), None, (None,)] + [
+                (row,) for row in wrong]:
+            self.assertFalse(effective_flag(self.plan, inbox))
+            self.assertEqual(decide(self.plan, inbox), ("a", "b", "c"))
+
+    def test_full_pool_and_unchanged_alternate(self):
+        for n in (2, 3, 4):
+            p = self.plan._replace(seats=n, alternate=self.plan.priority[n - 1])
+            self.assertEqual(decide(p, (self.r,)), p.priority[:n])
+
+    def test_invalid_plan(self):
+        for edit in [dict(seats=0), dict(seats=True), dict(seats=5), dict(alternate="b"),
+                     dict(alternate="x"), dict(cutoff=2), dict(opened=-1), dict(lot=" "),
+                     dict(priority=("a", "b", "d", "d"))]:
+            with self.subTest(edit=edit), self.assertRaises(ValueError):
+                decide(self.plan._replace(**edit), ())
+
+    def test_same_total_wrong_lot_or_wrong_switch(self):
+        plans = (self.plan, self.other)
+        inbox = {"mint": (self.r,), "plum": ()}
+        actual = {"mint": ("a", "b", "d"), "plum": ("u",)}
+        verify_round(plans, inbox, actual, 4)
+        for left, right in [(("a", "d"), ("u", "v")), (("a", "d", "b"), ("u",)),
+                            (("a", "b", "c"), ("u",)), (("a", "b", "d"), ("v",)),
+                            (("a", "b", "a"), ("u",))]:
+            with self.assertRaises(ValueError):
+                verify_round(plans, inbox, {"mint": left, "plum": right}, 4)
+        with self.assertRaises(ValueError):
+            verify_round(plans, dict(inbox, mint=()), actual, 4)
+        with self.assertRaises(ValueError):
+            verify_round(plans, inbox, actual, 5)
+        with self.assertRaises(ValueError):
+            verify_round(plans, inbox, {"mint": actual["mint"]}, 4)
+
+    def test_round_boundaries(self):
+        for other in [self.other._replace(round_id="night"), self.other._replace(lot="mint"),
+                      self.other._replace(priority=("c", "v"))]:
+            with self.assertRaisesRegex(ValueError, "mixed rounds"):
+                verify_round((self.plan, other), {"mint": (), "plum": ()},
+                             {"mint": ("a", "b", "c"), "plum": ("u",)}, 4)
+
+
+if __name__ == "__main__":
+    unittest.main()
