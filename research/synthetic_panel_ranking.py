@@ -1,8 +1,9 @@
 """Synthetic checks for lot ranking within inspection rounds.
 
-Use one evaluation split per call. Each round represents a complete decision
-batch. Callers supply only measurements already available for that decision.
-No calculation here can establish when a measurement became available.
+Each row is (case, round, lot, split). All rows must declare the same split.
+Each round represents a complete decision batch. Supply only measurements
+available for that decision. The checks cannot verify arrival times or the
+provenance of a declared split.
 """
 
 from collections import Counter, defaultdict
@@ -35,10 +36,15 @@ def _ledger(rows):
     if type(rows) not in (list, tuple) or not rows:
         raise ValueError("supply a nonempty list or tuple of cases")
     cases = {}
+    split = None
     for row in tuple(rows):
-        if type(row) is not tuple or len(row) != 3 or not all(map(_key, row)):
-            raise ValueError("expected (case, round, lot)")
-        case, panel, lot = row
+        if type(row) is not tuple or len(row) != 4 or not all(map(_key, row)):
+            raise ValueError("expected (case, round, lot, split)")
+        case, panel, lot, part = row
+        if split is None:
+            split = part
+        elif part != split:
+            raise ValueError("mixed evaluation splits")
         if case in cases:
             raise ValueError("duplicate case")
         cases[case] = (panel, lot)
