@@ -2,7 +2,12 @@
 import unittest
 from itertools import combinations, permutations
 
-from research.synthetic_capped_swap import capped_roster
+from pathlib import Path
+from runpy import run_path
+
+# Load only this sibling exercise, independently of cwd and pytest's import path.
+_SOURCE = Path(__file__).resolve().parents[1] / "research" / "synthetic_capped_swap.py"
+capped_roster = run_path(str(_SOURCE), run_name="research.synthetic_capped_swap")["capped_roster"]
 
 
 class TestCappedRoster(unittest.TestCase):
