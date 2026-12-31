@@ -2,7 +2,9 @@
 
 Inputs are invented integer contributions and an already fixed ordered pool.
 A caller supplies the same pool and quota across arms. This checker cannot
-establish when scores became available or who generated the roster.
+establish when scores became available or who generated the roster. The caller
+must freeze one consistent roster version. Supply rows as immutable tuples of
+(identifier, value) pairs. All lookups are private to a call.
 """
 from fractions import Fraction
 
@@ -12,6 +14,17 @@ def _ids(items):
             or any(type(i) is not str or not i or i.strip() != i for i in items)
             or len(set(items)) != len(items)):
         raise ValueError("expected unique, nonempty identifiers in a tuple")
+
+
+def _by_id(entries, required):
+    if (type(entries) is not tuple
+            or any(type(row) is not tuple or len(row) != 2 for row in entries)):
+        raise ValueError("expected immutable pairs")
+    keys = tuple(row[0] for row in entries)
+    _ids(keys)
+    if set(keys) != set(required):
+        raise ValueError("wrong set of identifiers")
+    return dict(entries)
 
 
 def priority(pool, quota, contributions, weights):
@@ -26,11 +39,10 @@ def priority(pool, quota, contributions, weights):
     if (type(weights) is not tuple or not weights
             or any(type(w) is not int or w < 0 for w in weights) or not any(weights)):
         raise ValueError("invalid weights")
-    if type(contributions) is not dict or set(contributions) != set(pool):
-        raise ValueError("missing or extra score row")
+    rows = _by_id(contributions, pool)
     scores = {}
     for item in pool:
-        terms = contributions[item]
+        terms = rows[item]
         if (type(terms) is not tuple or len(terms) != len(weights)
                 or any(type(v) is not int for v in terms)):
             raise ValueError("invalid score row")
@@ -59,10 +71,10 @@ def first_hits(pool, quota, contributions, weights, proposed, outcomes):
     """
     checked = audit(pool, quota, contributions, weights, proposed)
     selected = pool[:quota]
-    if (type(outcomes) is not dict or set(outcomes) != set(selected)
-            or any(type(y) is not int or y not in (0, 1) for y in outcomes.values())):
+    labels = _by_id(outcomes, selected)
+    if any(type(y) is not int or y not in (0, 1) for y in labels.values()):
         raise ValueError("need binary outcomes for the selected set only")
-    expected = Fraction(outcomes[selected[0]])
+    expected = Fraction(labels[selected[0]])
     if checked != selected:
-        expected = Fraction(sum(outcomes[i] for i in selected[1:]), quota - 1)
-    return outcomes[checked[0]], expected
+        expected = Fraction(sum(labels[i] for i in selected[1:]), quota - 1)
+    return labels[checked[0]], expected
