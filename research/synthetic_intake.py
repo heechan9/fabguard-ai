@@ -45,8 +45,11 @@ def screen(reference, candidates, freeze):
     remains visible even if another tick is missing. Late records are
     included in duplicate checks, never silently dropped. Distinct members
     must not reuse observation links, even within the same candidate group.
+    An empty reference tuple allows diagnostics only. Every group then
+    gets a missing_reference flag, including otherwise clean groups.
     """
-    _check(reference)
+    if type(reference) is not tuple or reference:
+        _check(reference)
     _check(candidates)
     if not _valid_id(freeze):
         raise ValueError("invalid freeze")
@@ -56,6 +59,8 @@ def screen(reference, candidates, freeze):
     result = {}
     for row in candidates:
         flags = result.setdefault(row.group, set())
+        if not reference:
+            flags.add("missing_reference")
         if row.group in groups:
             flags.add("known_group")
         if not row.links.isdisjoint(known):

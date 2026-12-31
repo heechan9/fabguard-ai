@@ -47,8 +47,21 @@ class IntakeTests(unittest.TestCase):
                 flags.add('time_conflict')
             self.assertEqual(screen(REF, (item(clock=clock),), 2), {2: flags})
 
+    def test_no_history_never_clears_a_group(self):
+        rows = (item(), item(3), item(4, clock=(1, 3, 4, None)), item(5, links=(12,)))
+        missing = {'missing_reference'}
+        self.assertEqual(screen((), rows, 2), {
+            2: missing | {'repeated_observation'},
+            3: missing | {'repeated_observation'},
+            4: missing | {'repeated_observation', 'missing_time', 'time_conflict'},
+            5: missing})
+        with self.assertRaises(ValueError):
+            screen((), (), 2)
+        with self.assertRaises(ValueError):
+            screen(REF, (), 2)
+
     def test_bad_inputs_both_sides(self):
-        bad = [None, (), [item()], (item(), item()), (None,), (tuple(item()),),
+        bad = [None, [], [item()], (item(), item()), (None,), (tuple(item()),),
                (item()._replace(links={2}),), (item(links=()),),
                (item(clock=(0, 1, 2)),), (item(clock=[0, 1, 2, 3]),)]
         for v in (False, -1, 1.0, "1", None):
