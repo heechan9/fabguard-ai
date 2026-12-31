@@ -68,6 +68,14 @@ class WindowTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 first_hits(self.pool, 3, self.parts, (1, 1), ("ash", "oak", "elm"), bad)
 
+    def test_reject_mutable_weights_with_valid_dimensions(self):
+        with self.assertRaises(ValueError):
+            priority(self.pool, 3, self.parts, [1, 1])
+
+    def test_reject_mutable_score_row_with_valid_dimensions(self):
+        with self.assertRaises(ValueError):
+            priority(self.pool, 3, {**self.parts, "ash": [6, 0]}, (1, 1))
+
     def test_enumerate_all_binary_assignments(self):
         for k in range(2, len(self.pool)+1):
             selected = self.pool[:k]
