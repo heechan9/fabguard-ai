@@ -59,6 +59,12 @@ class RankExchangeTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 exchange(rows, 1)
 
+    def test_duplicate_ids_across_and_within_sides(self):
+        for first, second in product((0, 1), repeat=2):
+            duplicate = ((7, first, -5), (7, second, 8))
+            with self.assertRaises(ValueError):
+                exchange(duplicate, 1)
+
     def test_trailing_invalid(self):
         prefix = ((1, 1, 0), (2, 0, 1))
         tails = [(1, 0, 1), (3, 2, 1), (3, -1, 0), [3, 0, 1], (3, 1)]
