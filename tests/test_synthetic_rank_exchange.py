@@ -13,7 +13,7 @@ def reference(rows, limit, margin):
     chosen = []
     while len(chosen) < limit:
         possible = [
-            (x - y, a, b)
+            (y - x, a, b)
             for a, i, x in rows
             if i == 1
             for b, j, y in rows
@@ -21,7 +21,7 @@ def reference(rows, limit, margin):
         ]
         if not possible:
             break
-        _, a, b = min(possible)
+        _, a, b = max(possible, key=lambda pair: (pair[0], -pair[1], -pair[2]))
         chosen.append((a, b))
         rows = tuple(r for r in rows if r[0] not in (a, b))
     return tuple(chosen)
@@ -36,6 +36,11 @@ class RankExchangeTest(unittest.TestCase):
                 expected = reference(rows, limit, margin)
                 self.assertEqual(exchange(rows, limit, margin), expected)
                 self.assertEqual(exchange(rows[::-1], limit, margin), expected)
+
+    def test_largest_positive_gain(self):
+        rows = ((4, 1, -1), (0, 1, 1), (-5, 0, 0), (2, 0, 1))
+        self.assertEqual(reference(rows, 1, 0), ((4, 2),))
+        self.assertEqual(exchange(rows, 1, 0), ((4, 2),))
 
     def test_boundary(self):
         self.assertEqual(exchange((), 5), ())
