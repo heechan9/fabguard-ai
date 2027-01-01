@@ -52,6 +52,11 @@ class TestBudgetPairs(unittest.TestCase):
 
     def test_reject_even_when_limit_zero(self):
         good = (1, 3, 2, 1)
+        valid_prefix = (good, (2, 4, 0, 1))
+        for tail in ((3, 1, 2, 1), (3, 2, 0, 3), (3, 3, 0, True), [3, 3, 1, 0]):
+            for limit in (0, 1):
+                with self.assertRaises(ValueError):
+                    pairs(valid_prefix + (tail,), limit)
         for rows in ([], None, (good, good), ([],), ((1, 2),), ((1, -1, 0, 0),)):
             with self.assertRaises(ValueError):
                 pairs(rows, 0)
