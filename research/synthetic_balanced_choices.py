@@ -24,6 +24,8 @@ def _options(rows):
 def choose(rows, limit):
     """Choose at most one option per group and return its sorted option IDs.
 
+    Each option is an indivisible, nonempty bundle on exactly one side.
+    Zero-unit options are invalid even if the claimed gain is positive.
     Rows are (unique ID, group, signed units, signed total gain). Positive
     units enter and negative units leave. Balance both sides exactly and
     limit the units entering. Maximize total gain, then minimize units
